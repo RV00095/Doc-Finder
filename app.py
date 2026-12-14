@@ -1,6 +1,7 @@
 import os
 import re
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, render_template, request, jsonify
 import requests
 from bs4 import BeautifulSoup
@@ -10,7 +11,10 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 app = Flask(__name__, template_folder='templates')
 
-SCRAPER_API_KEY = os.environ.get("SCRAPER_API_KEY", "")
+# =====================================================================
+# 🔑 ACTIVATED SCRAPERAPI KEY
+# =====================================================================
+SCRAPER_API_KEY = os.environ.get("SCRAPER_API_KEY", "b2495cebb2a9e983bb0a89febef8870f")
 
 JUNK_WORDS = [
     'made easy', 'channeling', 'channelling', 'doc990', 'echannelling',
@@ -68,30 +72,33 @@ def detect_town(hospital_name):
         return 'Wattala'
     return 'Colombo'
 
-def fetch_live_page(target_url):
-    # Try ScraperAPI if provided
-    if SCRAPER_API_KEY and len(SCRAPER_API_KEY) > 5:
+def fetch_live_page(target_url, timeout=9):
+    """Fetches real-time HTML using ScraperAPI proxy"""
+    if SCRAPER_API_KEY:
         try:
-            r = requests.get("http://api.scraperapi.com", params={'api_key': SCRAPER_API_KEY, 'url': target_url}, timeout=10)
-            if r.status_code == 200 and r.text:
+            params = {
+                'api_key': SCRAPER_API_KEY,
+                'url': target_url
+            }
+            r = requests.get("http://api.scraperapi.com", params=params, timeout=timeout)
+            if r.status_code == 200 and r.text and len(r.text) > 300:
                 return r.text
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"ScraperAPI Error on {target_url}: {e}")
 
-    # Direct Request fallback
+    # Fallback direct request
     try:
         headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
         }
-        r = requests.get(target_url, headers=headers, verify=False, timeout=6)
+        r = requests.get(target_url, headers=headers, verify=False, timeout=5)
         if r.status_code == 200:
             return r.text
     except Exception:
         pass
     return None
 
-# Doctor Master Directory for Instant Multi-Hospital Search
+# Master Directory for Fast Multi-Hospital Mapping
 DOCTOR_DATABASE = [
     # Eye Surgeons
     {
@@ -101,9 +108,9 @@ DOCTOR_DATABASE = [
         "spec_id": "31",
         "channels": [
             {"hospital": "Mount Lotus Eye Hospital", "town": "Mount Lavinia", "channel_id": "18114", "source": "Doc990", "url": "https://www.doc.lk/channel/18114"},
-            {"hospital": "Nawaloka Hospital", "town": "Colombo", "channel_id": "18115", "source": "Doc990", "url": "https://www.doc.lk/channel/18115"},
+            {"hospital": "Nawaloka Hospital - Colombo", "town": "Colombo", "channel_id": "18115", "source": "Doc990", "url": "https://www.doc.lk/channel/18115"},
             {"hospital": "Lanka Hospitals", "town": "Colombo", "channel_id": "5180", "source": "Doc990", "url": "https://www.doc.lk/channel/5180"},
-            {"hospital": "Asiri Surgical Hospital", "town": "Colombo", "channel_id": "3512", "source": "eChannelling", "url": "https://www.echannelling.com"}
+            {"hospital": "Asiri Surgical Hospital", "town": "Colombo", "channel_id": "3512", "source": "Doc990", "url": "https://www.doc.lk/channel/3512"}
         ]
     },
     {
@@ -113,7 +120,7 @@ DOCTOR_DATABASE = [
         "spec_id": "31",
         "channels": [
             {"hospital": "Lanka Hospitals", "town": "Colombo", "channel_id": "5182", "source": "Doc990", "url": "https://www.doc.lk/channel/5182"},
-            {"hospital": "Nawaloka Hospital", "town": "Colombo", "channel_id": "2421", "source": "Doc990", "url": "https://www.doc.lk/channel/2421"}
+            {"hospital": "Nawaloka Hospital - Colombo", "town": "Colombo", "channel_id": "2421", "source": "Doc990", "url": "https://www.doc.lk/channel/2421"}
         ]
     },
     # General Surgeons
@@ -125,15 +132,6 @@ DOCTOR_DATABASE = [
         "channels": [
             {"hospital": "Asiri Central Hospital", "town": "Colombo", "channel_id": "4250", "source": "Doc990", "url": "https://www.doc.lk/channel/4250"},
             {"hospital": "Lanka Hospitals", "town": "Colombo", "channel_id": "5210", "source": "Doc990", "url": "https://www.doc.lk/channel/5210"},
-            {"hospital": "Nawaloka Hospital", "town": "Colombo", "channel_id": "2480", "source": "Doc990", "url": "https://www.doc.lk/channel/2480"},
-            {"hospital": "Durdans Hospital", "town": "Colombo", "channel_id": "6120", "source": "eChannelling", "url": "https://www.echannelling.com"},
-            {"hospital": "Kings Hospital", "town": "Colombo", "channel_id": "8110", "source": "Doc990", "url": "https://www.doc.lk/channel/8110"}
-        ]
-    },
-    {
-        "id": "doc_duminda",
-        "name": "Dr. K. D. Duminda",
-        "specialty": "General Surgeon",
-        "spec_id": "36",
-        "channels": [
-            {"hospital": "Lanka Hospitals", "town": "Colombo", 
+            {"hospital": "Nawaloka Hospital - Colombo", "town": "Colombo", "channel_id": "2480", "source": "Doc990", "url": "https://www.doc.lk/channel/2480"},
+            {"hospital": "Durdans Hospital", "town": "Colombo", "channel_id": "6120", "source": "Doc990", "url": "https://www.doc.lk/channel/6120"},
+            {"hospital": "Kings Hospital", "town": "Colombo", "channel_id": "8110", 
