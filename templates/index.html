@@ -13,11 +13,11 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f0f4f9;
-            color: #1e293b;
+            background-color: #f1f5f9;
+            color: #0f172a;
         }
         .hero-banner {
-            background: linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #1d4ed8 100%);
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #1e40af 100%);
             padding: 3rem 1rem 4rem;
             color: white;
             text-align: center;
@@ -50,13 +50,9 @@
             overflow: hidden;
             background: white;
             margin-bottom: 2rem;
-            transition: transform 0.2s;
-        }
-        .doctor-card:hover {
-            transform: translateY(-3px);
         }
         .doctor-header {
-            background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
             color: white;
             padding: 1.25rem 1.75rem;
         }
@@ -95,7 +91,6 @@
             font-size: 1.2rem;
             font-weight: 800;
             margin-right: 0.75rem;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
         .quick-btn {
             font-size: 0.8rem;
@@ -106,7 +101,6 @@
             color: #1d4ed8;
             border: 1px solid #bfdbfe;
             cursor: pointer;
-            transition: all 0.2s;
         }
         .quick-btn:hover {
             background: #2563eb;
@@ -116,16 +110,13 @@
 </head>
 <body>
 
-    <!-- Header Banner -->
     <div class="hero-banner">
         <h1 class="fw-bold mb-2"><i class="fas fa-satellite-dish me-2"></i> Doc990 LIVE Doctor Finder</h1>
         <p class="fs-5 opacity-90 mb-0">Real-Time Sessions & Active Patients Scanner across all Hospitals</p>
     </div>
 
-    <!-- Main Container -->
     <div class="container pb-5">
         <div class="card search-box-card p-4 mb-4">
-            <!-- Nav Tabs -->
             <ul class="nav nav-pills justify-content-center mb-4" id="pills-tab" role="tablist">
                 <li class="nav-item">
                     <button class="nav-link active" id="tab-name-btn" data-bs-toggle="pill" data-bs-target="#tab-name" type="button">
@@ -140,12 +131,12 @@
             </ul>
 
             <div class="tab-content" id="pills-tabContent">
-                <!-- TAB 1: Doctor Name Search -->
+                <!-- TAB 1: Search Doctor -->
                 <div class="tab-pane fade show active" id="tab-name">
                     <form id="doctorNameForm" onsubmit="handleDoctorSearch(event)">
                         <div class="input-group input-group-lg mb-2">
                             <span class="input-group-text bg-light"><i class="fas fa-search text-primary"></i></span>
-                            <input type="text" id="doctorQueryInput" class="form-control" placeholder="Type doctor name (e.g. Aruna Fernando, Bhathiya) or Channel ID (e.g. 18114)..." required>
+                            <input type="text" id="doctorQueryInput" class="form-control" placeholder="Type ANY doctor name (e.g. Aruna, Bhathiya, Fernando, Perera) or Channel ID (e.g. 18114)..." required>
                             <button type="submit" class="btn btn-primary px-4 fw-bold">
                                 <i class="fas fa-bolt me-1"></i> Search Doctor
                             </button>
@@ -155,8 +146,8 @@
                         <strong>Quick Examples:</strong>
                         <button type="button" class="quick-btn" onclick="quickFill('Dr. Aruna Fernando')">Dr. Aruna Fernando</button>
                         <button type="button" class="quick-btn" onclick="quickFill('Dr. Bhathiya Ranasinghe')">Dr. Bhathiya Ranasinghe</button>
-                        <button type="button" class="quick-btn" onclick="quickFill('18114')">Channel #18114 (Mount Lotus)</button>
-                        <button type="button" class="quick-btn" onclick="quickFill('Dr. Ruwan Ekanayake')">Dr. Ruwan Ekanayake</button>
+                        <button type="button" class="quick-btn" onclick="quickFill('18114')">Channel 18114 (Mount Lotus)</button>
+                        <button type="button" class="quick-btn" onclick="quickFill('Fernando')">All 'Fernando' Doctors</button>
                     </div>
                 </div>
 
@@ -168,7 +159,7 @@
                                 <label class="form-label fw-bold text-secondary mb-1">
                                     <i class="fas fa-filter me-1"></i> Filter / Select Specialty:
                                 </label>
-                                <input type="text" id="specFilterInput" class="form-control form-control-sm mb-1" placeholder="Type here to instantly filter specialty (e.g. eye, surgeon, cardio)..." onkeyup="filterSpecialtyDropdown()">
+                                <input type="text" id="specFilterInput" class="form-control form-control-sm mb-1" placeholder="Type to filter specialty (e.g. eye, surgeon, cardio)..." onkeyup="filterSpecialtyDropdown()">
                                 <select id="specialtySelect" class="form-select form-select-lg">
                                     <option value="31">Eye Surgeon / Ophthalmologist</option>
                                     <option value="36">General Surgeon</option>
@@ -217,14 +208,14 @@
             </div>
         </div>
 
-        <!-- Status & Spinner -->
+        <!-- Loader -->
         <div id="loaderBox" class="text-center py-5 d-none">
             <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
-            <h5 class="fw-bold text-primary" id="loaderText">Fetching real-time active bookings from Doc990...</h5>
-            <p class="text-muted small">Scanning channel pages for active patient tokens and hospital sessions...</p>
+            <h5 class="fw-bold text-primary" id="loaderText">Scanning Doc990 for Doctor Sessions & Active Patients...</h5>
+            <p class="text-muted small">Fetching real-time patient token numbers and booking counts...</p>
         </div>
 
-        <!-- Export & Count Bar -->
+        <!-- Header Bar -->
         <div id="resultsBar" class="d-none justify-content-between align-items-center mb-4">
             <h5 class="fw-bold mb-0 text-dark" id="resultsCountHeader">Doctors Found</h5>
             <button class="btn btn-outline-success fw-bold shadow-sm" onclick="exportCSV()">
@@ -232,11 +223,10 @@
             </button>
         </div>
 
-        <!-- Results Container -->
+        <!-- Results -->
         <div id="resultsContainer"></div>
     </div>
 
-    <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let currentLoadedDoctors = [];
@@ -291,7 +281,6 @@
             currentLoadedDoctors = [];
 
             try {
-                // Step 1: Query API
                 const res = await fetch('/api/search', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -306,15 +295,14 @@
                         <div class="alert alert-warning text-center p-4 rounded-4 shadow-sm">
                             <i class="fas fa-exclamation-triangle fa-2x mb-2 text-warning"></i>
                             <h5 class="fw-bold">No doctors found matching your search.</h5>
-                            <p class="mb-0 text-muted">Try searching another doctor name (e.g. "Aruna", "Bhathiya") or check another specialty.</p>
+                            <p class="mb-0 text-muted">Try searching another doctor name (e.g. "Aruna", "Bhathiya", "Fernando") or check another specialty.</p>
                         </div>
                     `;
                     return;
                 }
 
-                document.getElementById('loaderText').innerText = `Scanning real sessions for ${items.length} doctor hospital channels...`;
+                document.getElementById('loaderText').innerText = `Extracting active patient sessions for ${items.length} doctor channels...`;
 
-                // Step 2: Fetch channels concurrently
                 const channelPromises = items.map(item => 
                     fetch('/api/channel', {
                         method: 'POST',
@@ -330,10 +318,13 @@
 
                 const channelResults = await Promise.all(channelPromises);
 
-                // Group sessions by Doctor Name
+                // Group all channels by Doctor Name
                 const doctorMap = {};
                 channelResults.forEach(ch => {
-                    const docKey = ch.doctor_name || "Doctor";
+                    let docKey = ch.doctor_name || "Doctor";
+                    if (docKey.toLowerCase().includes("made easy")) {
+                        docKey = "Dr. Specialist";
+                    }
                     if (!doctorMap[docKey]) {
                         doctorMap[docKey] = {
                             doctor_name: docKey,
@@ -346,7 +337,6 @@
                     doctorMap[docKey].hospitals.push(ch);
                 });
 
-                // Convert to array and sort by total active bookings descending
                 let docList = Object.values(doctorMap);
                 docList.sort((a, b) => b.total_active - a.total_active);
                 currentLoadedDoctors = docList;
@@ -355,7 +345,7 @@
                 bar.classList.remove('d-none');
                 bar.classList.add('d-flex');
                 document.getElementById('resultsCountHeader').innerText = 
-                    `${docList.length} Doctors Found (${isLeaderboard ? 'Ranked by Active Bookings' : 'Grouped by Hospitals'})`;
+                    `${docList.length} Doctors Found (${isLeaderboard ? 'Ranked by Active Bookings' : 'Grouped with Hospitals & Sessions'})`;
 
                 renderDoctorsList(docList, isLeaderboard);
 
@@ -366,7 +356,7 @@
                     <div class="alert alert-danger text-center p-4 rounded-4 shadow-sm">
                         <i class="fas fa-plug-circle-exclamation fa-2x mb-2"></i>
                         <h5 class="fw-bold">Connection Error</h5>
-                        <p class="mb-0">Could not connect to Doc990 scanner. Please try again in a moment.</p>
+                        <p class="mb-0">Could not retrieve live Doc990 sessions. Please check your connection and try again.</p>
                     </div>
                 `;
             }
@@ -390,7 +380,7 @@
                                     <td><i class="far fa-clock text-muted me-1"></i>${s.time}</td>
                                     <td>
                                         <span class="badge badge-active-count">
-                                            <i class="fas fa-users me-1"></i>${s.active_count} Active Bookings
+                                            <i class="fas fa-users me-1"></i>${s.active_count} Active Patients
                                         </span>
                                     </td>
                                     <td><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">${s.status}</span></td>
@@ -406,7 +396,7 @@
                         sessionsHtml = `
                             <tr>
                                 <td colspan="5" class="text-muted text-center py-2">
-                                    No immediate active sessions online. <a href="${hosp.channel_url}" target="_blank">Check Doc990 directly</a>.
+                                    No active sessions right now. <a href="${hosp.channel_url}" target="_blank">Check Doc990 page</a>.
                                 </td>
                             </tr>
                         `;
@@ -423,7 +413,7 @@
                                 </div>
                                 <div class="mt-2 mt-sm-0">
                                     <span class="badge bg-warning text-dark me-2 fw-bold">
-                                        Active: ${hosp.total_active || 0}
+                                        Active Patients: ${hosp.total_active || 0}
                                     </span>
                                     <a href="${hosp.channel_url}" target="_blank" class="btn btn-sm btn-outline-primary fw-semibold">
                                         Channel Page <i class="fas fa-external-link-alt ms-1"></i>
@@ -462,7 +452,7 @@
                             </div>
                             <div class="mt-2 mt-sm-0 text-end">
                                 <span class="badge bg-warning text-dark fs-6 px-3 py-2 fw-bold shadow-sm">
-                                    <i class="fas fa-fire me-1 text-danger"></i> Total Active Bookings: ${doc.total_active}
+                                    <i class="fas fa-fire me-1 text-danger"></i> Total Active Patients: ${doc.total_active}
                                 </span>
                             </div>
                         </div>
