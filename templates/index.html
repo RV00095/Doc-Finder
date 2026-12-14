@@ -227,7 +227,6 @@
             <!-- Global Filters Bar -->
             <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top flex-wrap gap-2">
                 <div class="form-check form-switch">
-                    <!-- Default unchecked so all sessions and doctors show immediately -->
                     <input class="form-check-input" type="checkbox" id="onlyActiveSwitch" onchange="applyClientFilters()">
                     <label class="form-check-label fw-semibold small" for="onlyActiveSwitch">
                         Only Active Booking Sessions (> 0 Patients)
@@ -341,7 +340,7 @@
 
             if (!filtered || filtered.length === 0) {
                 if (rawResultsData.length > 0 && onlyActive) {
-                    showAlert("ℹ️ Doctors found on Doc990, but none currently have active bookings > 0. Uncheck the 'Only Active Booking Sessions' switch to see all schedules.");
+                    showAlert("ℹ️ Doctors found, but none currently have active bookings > 0. Uncheck the 'Only Active Booking Sessions' switch to see all schedules.");
                 } else {
                     showAlert("⚠️ No matching doctor sessions found on Doc990 for this search.");
                 }
