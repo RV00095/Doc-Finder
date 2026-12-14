@@ -2,417 +2,390 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Doc990 LIVE Doctor Finder & Leaderboard</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+    <title>Doc990 & eChannelling Live Doctor Finder</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
-        :root {
-            --primary: #0066fe;
-            --primary-dark: #004ed0;
-            --card-border: #e2e8f0;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f4f7fc;
-            color: #1e293b;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f0f2f5;
+            color: #222;
+            padding: 20px;
         }
-
-        .hero-banner {
-            background: linear-gradient(135deg, #0052d4, #4364f7, #6fb1fc);
-            color: white;
-            padding: 35px 20px;
+        .container { max-width: 1050px; margin: 0 auto; }
+        header {
+            background: linear-gradient(135deg, #d32f2f, #1976d2);
+            color: #fff;
+            padding: 25px;
+            border-radius: 14px;
             text-align: center;
-            border-bottom-left-radius: 25px;
-            border-bottom-right-radius: 25px;
-            box-shadow: 0 10px 25px rgba(0, 102, 254, 0.2);
+            margin-bottom: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
         }
+        header h1 { font-size: 26px; margin-bottom: 6px; }
+        header p { opacity: 0.9; font-size: 14px; }
 
-        .main-card {
-            background: #ffffff;
-            border-radius: 18px;
-            border: 1px solid var(--card-border);
-            box-shadow: 0 8px 30px rgba(0,0,0,0.06);
-            padding: 24px;
-            margin-top: -20px;
-        }
-
-        .nav-pills .nav-link {
-            font-weight: 600;
-            color: #64748b;
+        .search-card {
+            background: #fff;
+            padding: 20px;
             border-radius: 12px;
-            padding: 10px 24px;
-            transition: all 0.2s ease;
-        }
-
-        .nav-pills .nav-link.active {
-            background-color: var(--primary);
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(0, 102, 254, 0.3);
-        }
-
-        .doc-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            transition: all 0.25s ease;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
             margin-bottom: 20px;
         }
-
-        .doc-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
-            border-color: #cbd5e1;
+        .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .search-row input[type="text"] {
+            flex: 1;
+            min-width: 240px;
+            padding: 13px 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
         }
-
-        .badge-live-count {
-            background: #eff6ff;
-            color: #0066fe;
-            font-weight: 700;
-            font-size: 1.05rem;
-            padding: 6px 14px;
-            border-radius: 30px;
-            border: 1px solid #bfdbfe;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .badge-high-demand {
-            background: #fee2e2;
-            color: #dc2626;
-            border-color: #fca5a5;
-        }
-
-        .session-item {
-            background: #f8fafc;
-            border-radius: 12px;
-            padding: 12px 16px;
-            margin-bottom: 8px;
-            border-left: 4px solid #0066fe;
-        }
-
-        .session-item.high-demand {
-            border-left-color: #dc2626;
-            background: #fffafa;
-        }
-
-        .rank-badge {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 1.1rem;
-        }
-        .rank-1 { background: #fef08a; color: #854d0e; }
-        .rank-2 { background: #e2e8f0; color: #475569; }
-        .rank-3 { background: #fed7aa; color: #9a3412; }
-        .rank-other { background: #f1f5f9; color: #64748b; }
-
-        .btn-primary-custom {
-            background-color: var(--primary);
-            color: white;
-            font-weight: 600;
-            border-radius: 10px;
-            padding: 10px 20px;
+        .search-row input[type="text"]:focus { border-color: #1976d2; outline: none; }
+        .btn {
+            padding: 13px 22px;
             border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            background: #1976d2;
+        }
+        .btn:hover { background: #125ea8; }
+        .btn-green { background: #2e7d32; }
+        .btn-green:hover { background: #1b5e20; }
+
+        .filters {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-top: 14px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            color: #444;
+        }
+        .filters label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+
+        .status-bar {
+            background: #e3f2fd;
+            color: #0d47a1;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .btn-primary-custom:hover {
-            background-color: var(--primary-dark);
-            color: white;
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            overflow: hidden;
+            border-left: 5px solid #1976d2;
         }
+        .card-header {
+            padding: 14px 18px;
+            background: #fafafa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .doc-title { font-size: 17px; font-weight: 700; color: #b71c1c; }
+        .doc-spec {
+            display: inline-block;
+            background: #e8eaf6;
+            color: #283593;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .hosp-badge {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1976d2;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 16px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+        th { background: #f5f7fa; color: #555; font-size: 12px; text-transform: uppercase; }
+        .booked-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .booked-yes { background: #c8e6c9; color: #1b5e20; }
+        .booked-zero { background: #eeeeee; color: #757575; }
+        .status-avail { color: #2e7d32; font-weight: 700; }
+        .status-other { color: #c62828; font-weight: 600; }
+
+        .ext-links a {
+            text-decoration: none;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: #f5f5f5;
+            color: #333;
+            border: 1px solid #ddd;
+            margin-left: 5px;
+        }
+        .ext-links a:hover { background: #e0e0e0; }
     </style>
 </head>
 <body>
+<div class="container">
+    <header>
+        <h1>🏥 Sri Lanka Doctor Session & Booking Finder</h1>
+        <p>Doc990 (doc.lk) Live Active Appointments + eChannelling Quick Check</p>
+    </header>
 
-    <!-- Header Banner -->
-    <div class="hero-banner">
-        <h1 class="fw-bold mb-1"><i class="fa-solid fa-satellite-dish me-2 text-warning"></i>Doc990 LIVE Doctor Finder</h1>
-        <p class="mb-0 opacity-90">Instant Active Bookings & Patients Scanner across all Sri Lankan Hospitals</p>
+    <div class="search-card">
+        <div class="search-row">
+            <input type="text" id="docInput" placeholder="Doctor ge nama gahanna (e.g. Manitha Perera, Sunil, Silva)..."
+                   onkeypress="if(event.key==='Enter') startSearch()">
+            <button class="btn" onclick="startSearch()" id="searchBtn">🔍 Search Doctor</button>
+            <button class="btn btn-green" onclick="downloadCSV()" id="csvBtn" style="display:none;">📥 Download CSV</button>
+        </div>
+        <div class="filters">
+            <label>
+                <input type="checkbox" id="onlyBooked" onchange="renderCards()">
+                <strong>Danata Bookings Thiyena Sessions Witharak Pennanna (Active Appointments > 0)</strong>
+            </label>
+            <label>
+                <input type="checkbox" id="onlyTargetHosp" onchange="renderCards()">
+                <strong>Pradhana Hospitals 10 Witharak (Asiri, Lanka, Nawaloka, Durdans, KDU, Royal, Delmon, Ceymed, Winlanka, Vasan)</strong>
+            </label>
+        </div>
     </div>
 
-    <div class="container mb-5">
-        <!-- Main Controls Box -->
-        <div class="main-card">
-            <!-- Nav Tabs -->
-            <ul class="nav nav-pills justify-content-center mb-4" id="finderTabs" role="tablist">
-                <li class="nav-item">
-                    <button class="nav-link active" id="search-tab" data-bs-toggle="pill" data-bs-target="#search-view">
-                        <i class="fa-solid fa-user-doctor me-2"></i>Search Doctor by Name
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" id="leaderboard-tab" data-bs-toggle="pill" data-bs-target="#leaderboard-view">
-                        <i class="fa-solid fa-trophy me-2 text-warning"></i>Leaderboard (Specialty & City)
-                    </button>
-                </li>
-            </ul>
-
-            <div class="tab-content" id="finderTabsContent">
-                
-                <!-- VIEW 1: NAME SEARCH -->
-                <div class="tab-pane fade show active" id="search-view">
-                    <form id="nameSearchForm" onsubmit="handleNameSearch(event)">
-                        <div class="row g-3 align-items-center">
-                            <div class="col-md-9">
-                                <label class="form-label fw-bold small text-muted">Doctor Name or Channel ID</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                                    <input type="text" class="form-control" id="doctorNameInput" placeholder="e.g. Aruna Fernando, 18114, Bhathiya Ranasinghe" required>
-                                </div>
-                            </div>
-                            <div class="col-md-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-primary-custom w-100 py-2">
-                                    <i class="fa-solid fa-bolt me-2"></i>Search Live
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- VIEW 2: SPECIALTY LEADERBOARD -->
-                <div class="tab-pane fade" id="leaderboard-view">
-                    <form id="leaderboardForm" onsubmit="handleLeaderboardSearch(event)">
-                        <div class="row g-3">
-                            <div class="col-md-5">
-                                <label class="form-label fw-bold small text-muted">Filter Specialty</label>
-                                <select class="form-select" id="specialtySelect" required>
-                                    <option value="">-- Choose Specialty --</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-bold small text-muted">Filter City / Town</label>
-                                <select class="form-select" id="townSelect">
-                                    <option value="All">All Cities / Towns</option>
-                                    <option value="Colombo">Colombo</option>
-                                    <option value="Mount Lavinia">Mount Lavinia</option>
-                                    <option value="Galle">Galle</option>
-                                    <option value="Ambalangoda">Ambalangoda</option>
-                                    <option value="Kandy">Kandy</option>
-                                    <option value="Matara">Matara</option>
-                                    <option value="Wattala">Wattala</option>
-                                    <option value="Thalawathugoda">Thalawathugoda</option>
-                                    <option value="Kurunegala">Kurunegala</option>
-                                    <option value="Negombo">Negombo</option>
-                                    <option value="Kalutara">Kalutara</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3 d-flex align-items-end">
-                                <button type="submit" class="btn btn-primary-custom w-100 py-2">
-                                    <i class="fa-solid fa-chart-line me-2"></i>Show Top Doctors
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-
-            </div>
-
-            <!-- Global Action Bar -->
-            <div class="d-flex justify-content-end align-items-center mt-3 pt-3 border-top">
-                <button class="btn btn-sm btn-outline-secondary" id="exportBtn" onclick="exportToCSV()" style="display: none;">
-                    <i class="fa-solid fa-file-csv me-1 text-success"></i>Download CSV Report
-                </button>
-            </div>
-        </div>
-
-        <!-- Status / Loading Indicator -->
-        <div id="loadingSpinner" class="text-center my-5" style="display: none;">
-            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-            <p class="mt-3 fw-bold text-muted">Scanning Live Doc990 Active Patients & Sessions...</p>
-        </div>
-
-        <!-- Alert Message -->
-        <div id="alertBox" class="alert alert-warning mt-4 text-center fw-semibold" style="display: none;"></div>
-
-        <!-- Results Section -->
-        <div id="resultsContainer" class="mt-4"></div>
+    <div class="status-bar" id="statusBar">
+        <span id="statusText">Searching...</span>
+        <span id="progressText"></span>
     </div>
 
-    <!-- Bootstrap Bundle JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div id="resultsArea"></div>
+</div>
 
-    <script>
-        let rawResultsData = [];
+<script>
+    let allResults = [];
+    const TARGET_KEYWORDS = ["asiri", "lanka", "nawaloka", "kdu", "royal", "delmon", "durdans", "ceymed", "winlanka", "vasan"];
 
-        document.addEventListener("DOMContentLoaded", () => {
-            fetchSpecialties();
-        });
-
-        async function fetchSpecialties() {
-            try {
-                const res = await fetch('/specialties');
-                const data = await res.json();
-                const select = document.getElementById('specialtySelect');
-                select.innerHTML = '<option value="">-- Choose Specialty --</option>';
-                data.specialties.forEach(s => {
-                    const opt = document.createElement('option');
-                    opt.value = s.id;
-                    opt.textContent = s.name;
-                    select.appendChild(opt);
-                });
-            } catch (err) {
-                console.error("Specialties fetch failed", err);
-            }
+    async function startSearch() {
+        const query = document.getElementById("docInput").value.trim();
+        if (query.length < 2) {
+            alert("Doctor ge nama aduma akuru 2k wath danna!");
+            return;
         }
 
-        async function handleNameSearch(e) {
-            e.preventDefault();
-            const query = document.getElementById('doctorNameInput').value.trim();
-            if (!query) return;
+        const statusBar = document.getElementById("statusBar");
+        const statusText = document.getElementById("statusText");
+        const progressText = document.getElementById("progressText");
+        const resultsArea = document.getElementById("resultsArea");
+        const csvBtn = document.getElementById("csvBtn");
 
-            showLoading(true);
-            hideAlert();
+        allResults = [];
+        resultsArea.innerHTML = "";
+        csvBtn.style.display = "none";
+        statusBar.style.display = "flex";
+        statusText.textContent = `🔍 "${query}" hoyanawa...`;
+        progressText.textContent = "";
 
-            try {
-                const res = await fetch('/search', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: query, town: 'All' })
-                });
-                const data = await res.json();
-                rawResultsData = data.results || [];
-                renderResults();
-            } catch (err) {
-                showAlert("Error connecting to Doc990. Please try again.");
-            } finally {
-                showLoading(false);
-            }
-        }
+        try {
+            const res = await fetch("/api/search", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({doctor: query})
+            });
+            const data = await res.json();
 
-        async function handleLeaderboardSearch(e) {
-            e.preventDefault();
-            const specId = document.getElementById('specialtySelect').value;
-            const town = document.getElementById('townSelect').value;
-            if (!specId) return;
-
-            showLoading(true);
-            hideAlert();
-
-            try {
-                const res = await fetch('/search', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ specialization_id: specId, town: town })
-                });
-                const data = await res.json();
-                rawResultsData = data.results || [];
-                renderResults();
-            } catch (err) {
-                showAlert("Error fetching leaderboard. Please try again.");
-            } finally {
-                showLoading(false);
-            }
-        }
-
-        function renderResults() {
-            const container = document.getElementById('resultsContainer');
-            const exportBtn = document.getElementById('exportBtn');
-            container.innerHTML = '';
-
-            if (!rawResultsData || rawResultsData.length === 0) {
-                showAlert("⚠️ No matching doctor sessions found on Doc990 for this search.");
-                exportBtn.style.display = 'none';
+            if (data.error) {
+                statusText.textContent = "❌ Error: " + data.error;
                 return;
             }
 
-            hideAlert();
-            exportBtn.style.display = 'inline-block';
+            const items = data.items || [];
+            if (!items.length) {
+                statusText.textContent = "😕 Kisima doctor kenek hamba une na.";
+                return;
+            }
 
-            rawResultsData.forEach((doc, idx) => {
-                const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-other';
-                const isHighDemandDoc = doc.total_active >= 10;
+            statusText.textContent = `✅ Hospital links ${items.length}k hamba una. Sessions saha Bookings load wenawa...`;
 
-                let sessionsHtml = '';
-                doc.sessions.forEach(s => {
-                    const isHighSession = s.active_appointments >= 10;
-                    sessionsHtml += `
-                        <div class="session-item ${isHighSession ? 'high-demand' : ''} d-flex justify-content-between align-items-center flex-wrap gap-2">
-                            <div>
-                                <div class="fw-bold text-dark"><i class="fa-regular fa-hospital me-2 text-primary"></i>${s.hospital}</div>
-                                <div class="small text-muted">
-                                    <i class="fa-regular fa-calendar me-1"></i>${s.date} ${s.day ? `(${s.day})` : ''} &bull; 
-                                    <i class="fa-regular fa-clock me-1"></i>${s.time}
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge-live-count ${isHighSession ? 'badge-high-demand' : ''}">
-                                    ${isHighSession ? '<i class="fa-solid fa-fire"></i>' : '<i class="fa-solid fa-users"></i>'}
-                                    ${s.active_appointments} Active Bookings / Patients
-                                </span>
-                                <a href="${s.booking_url}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                    Book <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
-                                </a>
-                            </div>
+            // Initialize cards
+            allResults = items.map((item, idx) => ({
+                id: idx,
+                doctor: item.doctor,
+                specialty: item.specialty,
+                hospital: item.hospital,
+                channel_url: item.channel_url,
+                loaded: false,
+                sessions: []
+            }));
+
+            renderCards();
+
+            // Fetch channel sessions in batches of 4
+            let completed = 0;
+            const batchSize = 4;
+
+            for (let i = 0; i < allResults.length; i += batchSize) {
+                const batch = allResults.slice(i, i + batchSize);
+                await Promise.all(batch.map(async (entry) => {
+                    try {
+                        const r = await fetch("/api/channel", {
+                            method: "POST",
+                            headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify({
+                                url: entry.channel_url,
+                                doctor: entry.doctor,
+                                hospital: entry.hospital,
+                                specialty: entry.specialty
+                            })
+                        });
+                        const chData = await r.json();
+                        if (chData.doctor) entry.doctor = chData.doctor;
+                        if (chData.hospital) entry.hospital = chData.hospital;
+                        if (chData.specialty) entry.specialty = chData.specialty;
+                        entry.sessions = chData.sessions || [];
+                    } catch (e) {
+                        entry.sessions = [];
+                    } finally {
+                        entry.loaded = true;
+                        completed++;
+                        progressText.textContent = `${completed} / ${allResults.length} checked`;
+                        renderCards();
+                    }
+                }));
+            }
+
+            statusText.textContent = `🎉 Sampurnai! Doctor entries ${allResults.length}k check kala.`;
+            csvBtn.style.display = "inline-block";
+
+        } catch (err) {
+            statusText.textContent = "❌ Error: " + err.message;
+        }
+    }
+
+    function renderCards() {
+        const onlyBooked = document.getElementById("onlyBooked").checked;
+        const onlyTargetHosp = document.getElementById("onlyTargetHosp").checked;
+        const area = document.getElementById("resultsArea");
+
+        let html = "";
+
+        for (const item of allResults) {
+            if (onlyTargetHosp) {
+                const hLow = (item.hospital || "").toLowerCase();
+                if (!TARGET_KEYWORDS.some(k => hLow.includes(k))) continue;
+            }
+
+            let sessionsToShow = item.sessions;
+            if (onlyBooked) {
+                sessionsToShow = sessionsToShow.filter(s => Number(s.booked) > 0);
+                if (item.loaded && sessionsToShow.length === 0) continue;
+            }
+
+            const echUrl = `https://www.echannelling.com/Echannelling/channellingSearch?doctor=${encodeURIComponent(item.doctor.replace(/^Dr\.?\s*/i, ''))}`;
+
+            html += `
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <span class="doc-title">👨‍⚕️ ${item.doctor}</span>
+                            <span class="doc-spec">🩺 ${item.specialty}</span>
                         </div>
-                    `;
-                });
-
-                const cardHtml = `
-                    <div class="doc-card p-3 p-md-4">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 border-bottom pb-2">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rank-badge ${rankClass}">#${idx + 1}</div>
-                                <div>
-                                    <h4 class="mb-0 fw-bold text-dark">${doc.doctor_name}</h4>
-                                    <div class="text-muted small">
-                                        <i class="fa-solid fa-location-dot text-danger me-1"></i>${doc.town} &bull; ${doc.hospital}
-                                    </div>
-                                </div>
-                            </div>
-                            <div>
-                                <span class="badge-live-count ${isHighDemandDoc ? 'badge-high-demand' : ''}">
-                                    <i class="fa-solid fa-chart-simple me-1"></i> Total Booked: <strong>${doc.total_active}</strong>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="sessions-list">
-                            ${sessionsHtml}
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span class="hosp-badge">🏥 ${item.hospital}</span>
+                            <span class="ext-links">
+                                <a href="${item.channel_url}" target="_blank">Doc990 Page ↗</a>
+                                <a href="${echUrl}" target="_blank">eChannelling Check ↗</a>
+                            </span>
                         </div>
                     </div>
+            `;
+
+            if (!item.loaded) {
+                html += `<div style="padding:14px 18px; color:#666;">⏳ Loading sessions & active bookings...</div>`;
+            } else if (sessionsToShow.length === 0) {
+                html += `<div style="padding:14px 18px; color:#999;">Sessions naha (ho filter ekata adala sessions naha).</div>`;
+            } else {
+                html += `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Day</th>
+                                <th>Time</th>
+                                <th>Danata Book Wela Inna Gana (Active)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
                 `;
-                container.innerHTML += cardHtml;
-            });
+                for (const s of sessionsToShow) {
+                    const pillClass = Number(s.booked) > 0 ? "booked-yes" : "booked-zero";
+                    const stClass = s.status.toLowerCase().includes("avail") ? "status-avail" : "status-other";
+                    html += `
+                        <tr>
+                            <td><strong>📅 ${s.date}</strong> (${s.day})</td>
+                            <td>⏰ ${s.time}</td>
+                            <td><span class="booked-pill ${pillClass}">${s.booked} Booked</span></td>
+                            <td><span class="${stClass}">${s.status}</span></td>
+                        </tr>
+                    `;
+                }
+                html += `</tbody></table>`;
+            }
+
+            html += `</div>`;
         }
 
-        function showLoading(show) {
-            document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
-            if (show) document.getElementById('resultsContainer').innerHTML = '';
+        area.innerHTML = html || `<div style="padding:20px; background:#fff; border-radius:8px; text-align:center;">Filter ekata adala results naha.</div>`;
+    }
+
+    function downloadCSV() {
+        const onlyBooked = document.getElementById("onlyBooked").checked;
+        const onlyTargetHosp = document.getElementById("onlyTargetHosp").checked;
+
+        const rows = [["Doctor", "Specialty", "Hospital", "Date", "Day", "Time", "Active Appointments", "Status", "URL"]];
+
+        for (const item of allResults) {
+            if (onlyTargetHosp) {
+                const hLow = (item.hospital || "").toLowerCase();
+                if (!TARGET_KEYWORDS.some(k => hLow.includes(k))) continue;
+            }
+            for (const s of item.sessions) {
+                if (onlyBooked && Number(s.booked) <= 0) continue;
+                rows.push([
+                    item.doctor,
+                    item.specialty,
+                    item.hospital,
+                    s.date,
+                    s.day,
+                    s.time,
+                    s.booked,
+                    s.status,
+                    item.channel_url
+                ]);
+            }
         }
 
-        function showAlert(msg) {
-            const b = document.getElementById('alertBox');
-            b.textContent = msg;
-            b.style.display = 'block';
-        }
-
-        function hideAlert() {
-            document.getElementById('alertBox').style.display = 'none';
-        }
-
-        function exportToCSV() {
-            if (!rawResultsData || rawResultsData.length === 0) return;
-            let csv = "Rank,Doctor Name,Hospital,Town,Total Active Patients,Session Date,Session Time,Session Active Count\n";
-            rawResultsData.forEach((d, idx) => {
-                d.sessions.forEach(s => {
-                    csv += `"${idx + 1}","${d.doctor_name}","${s.hospital}","${d.town}","${d.total_active}","${s.date}","${s.time}","${s.active_appointments}"\n`;
-                });
-            });
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = `Doc990_Live_Bookings_${new Date().toISOString().slice(0,10)}.csv`;
-            link.click();
-        }
-    </script>
+        const csvContent = "\uFEFF" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+        const blob = new Blob([csvContent], {type: "text/csv;charset=utf-8;"});
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "doctor_sessions_bookings.csv";
+        link.click();
+    }
+</script>
 </body>
 </html>
