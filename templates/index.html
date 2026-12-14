@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Doc990 LIVE Finder & Leaderboard</title>
+    <title>Doc990 LIVE Doctor Finder</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
@@ -66,12 +66,12 @@
                 <div class="row g-3">
                     <div class="col-md-12">
                         <label class="form-label fw-bold"><i class="bi bi-search"></i> Quick Search Specialty</label>
-                        <input type="text" id="specialtySearchBar" class="form-control" placeholder="Type to filter specialties (e.g. eye, cardio, neuro)...">
+                        <input type="text" id="specialtySearchBar" class="form-control" placeholder="Type to filter specialties (e.g. eye, cardio, general)...">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold">Select Specialty</label>
                         <select id="specialtySelect" class="form-select form-select-lg">
-                            <option value="">-- Choose a Specialty --</option>
+                            <option value="">Loading specialties...</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -107,24 +107,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-// Built-in Immediate List (Dropdown never empty!)
-const defaultSpecialties = [
-    "Eye Surgeon", "Cardiologist", "Cardiothoracic Surgeon", "Chest Physician / Pulmonologist",
-    "Dental Surgeon", "Dermatologist", "Endocrinologist", "ENT Surgeon", "Gastroenterologist",
-    "General Physician", "General Practitioner", "General Surgeon", "Gynecologist and Obstetrician",
-    "Hematologist", "Medical Oncologist", "Nephrologist", "Neurologist", "Neurosurgeon",
-    "Oncological Surgeon", "Orthopedic Surgeon", "Paediatrician", "Paediatric Surgeon",
-    "Pathologist", "Plastic Surgeon", "Psychiatrist", "Radiologist", "Rheumatologist",
-    "Urologist", "Vascular Surgeon", "Allergy and Immunology", "Anesthesiologist"
-];
-
-let allSpecialties = defaultSpecialties.map(s => ({ id: s, name: s }));
+let allSpecialties = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Populate immediately on DOM load!
-    renderSpecialtiesDropdown(allSpecialties);
-    loadSpecialties(); // Enrich in background
-
+    loadSpecialties();
     document.getElementById('searchForm').addEventListener('submit', handleSearch);
     document.getElementById('findTopDocsBtn').addEventListener('click', handleTopDoctors);
     
@@ -139,11 +125,11 @@ async function loadSpecialties() {
     try {
         const res = await fetch('/api/get_specialties');
         const data = await res.json();
-        if (data.specialties && data.specialties.length > 5) {
-            allSpecialties = data.specialties;
-            renderSpecialtiesDropdown(allSpecialties);
-        }
-    } catch (e) { console.error(e); }
+        allSpecialties = data.specialties || [];
+        renderSpecialtiesDropdown(allSpecialties);
+    } catch (e) {
+        console.error(e);
+    }
 }
 
 function renderSpecialtiesDropdown(list) {
@@ -256,7 +242,7 @@ async function handleTopDoctors() {
     const select = document.getElementById('specialtySelect');
     const townSelect = document.getElementById('townSelect');
     const specId = select.value;
-    const specName = select.options[select.selectedIndex]?.dataset?.name || specId;
+    const specName = select.options[select.selectedIndex]?.dataset?.name || '';
     const town = townSelect.value;
 
     if (!specId) { alert('Please select a specialty first!'); return; }
