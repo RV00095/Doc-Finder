@@ -21,7 +21,7 @@
 <div class="hero-header text-center">
     <div class="container">
         <h1><i class="bi bi-broadcast text-danger badge-live"></i> Doc990 LIVE Doctor Finder</h1>
-        <p class="lead mb-0">Search Live Sessions, Booking Counts & Leaderboards by City/Town</p>
+        <p class="lead mb-0">Search Live Sessions, Active Patients/Bookings & Leaderboards by City/Town</p>
     </div>
 </div>
 
@@ -44,7 +44,7 @@
                 <form id="searchForm" class="row g-3 align-items-center">
                     <div class="col-md-9">
                         <label class="form-label fw-bold">Doctor Name</label>
-                        <input type="text" id="doctorQuery" class="form-control form-control-lg" placeholder="e.g. Bhathiya Ranasinghe or Aruna Caldera" required>
+                        <input type="text" id="doctorQuery" class="form-control form-control-lg" placeholder="e.g. Aruna Fernando or Bhathiya Ranasinghe" required>
                     </div>
                     <div class="col-md-3 d-grid mt-auto">
                         <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-search"></i> Search Live</button>
@@ -65,28 +65,27 @@
             <div class="card card-custom p-4 mb-4 border-top border-success border-4">
                 <div class="row g-3">
                     <div class="col-md-12">
-                        <label class="form-label fw-bold"><i class="bi bi-search"></i> Search Specialty</label>
-                        <input type="text" id="specialtySearchBar" class="form-control" placeholder="Type to filter specialties (e.g. cardio, neuro)...">
+                        <label class="form-label fw-bold"><i class="bi bi-search"></i> Quick Search Specialty</label>
+                        <input type="text" id="specialtySearchBar" class="form-control" placeholder="Type to filter specialties (e.g. eye, cardio, neuro)...">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold">Select Specialty</label>
                         <select id="specialtySelect" class="form-select form-select-lg">
-                            <option value="">Loading specialties...</option>
+                            <option value="">-- Choose a Specialty --</option>
                         </select>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label fw-bold"><i class="bi bi-geo-alt-fill text-danger"></i> Select Town / City</label>
                         <select id="townSelect" class="form-select form-select-lg">
                             <option value="All">All Island (සියලුම නගර)</option>
-                            <option value="Colombo">Colombo (කොළඹ)</option>
+                            <option value="Colombo">Colombo (කොළඹ / Mt. Lavinia)</option>
                             <option value="Galle">Galle (ගාල්ල)</option>
                             <option value="Ambalangoda">Ambalangoda (අම්බලන්ගොඩ)</option>
                             <option value="Kandy">Kandy (මහනුවර)</option>
-                            <option value="Gampaha">Gampaha (ගම්පහ)</option>
-                            <option value="Negombo">Negombo (මීගමුව)</option>
-                            <option value="Kurunegala">Kurunegala (කුරුණෑගල)</option>
+                            <option value="Gampaha">Gampaha / Negombo (ගම්පහ)</option>
                             <option value="Matara">Matara (මාතර)</option>
-                            <option value="Kalutara">Kalutara (කළුතර)</option>
+                            <option value="Kurunegala">Kurunegala (කුරුණෑගල)</option>
+                            <option value="Kalutara">Kalutara (කළුතර / පානදුර)</option>
                             <option value="Ratnapura">Ratnapura (රත්නපුර)</option>
                         </select>
                     </div>
@@ -108,10 +107,24 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-let allSpecialties = [];
+// Built-in Immediate List (Dropdown never empty!)
+const defaultSpecialties = [
+    "Eye Surgeon", "Cardiologist", "Cardiothoracic Surgeon", "Chest Physician / Pulmonologist",
+    "Dental Surgeon", "Dermatologist", "Endocrinologist", "ENT Surgeon", "Gastroenterologist",
+    "General Physician", "General Practitioner", "General Surgeon", "Gynecologist and Obstetrician",
+    "Hematologist", "Medical Oncologist", "Nephrologist", "Neurologist", "Neurosurgeon",
+    "Oncological Surgeon", "Orthopedic Surgeon", "Paediatrician", "Paediatric Surgeon",
+    "Pathologist", "Plastic Surgeon", "Psychiatrist", "Radiologist", "Rheumatologist",
+    "Urologist", "Vascular Surgeon", "Allergy and Immunology", "Anesthesiologist"
+];
+
+let allSpecialties = defaultSpecialties.map(s => ({ id: s, name: s }));
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadSpecialties();
+    // Populate immediately on DOM load!
+    renderSpecialtiesDropdown(allSpecialties);
+    loadSpecialties(); // Enrich in background
+
     document.getElementById('searchForm').addEventListener('submit', handleSearch);
     document.getElementById('findTopDocsBtn').addEventListener('click', handleTopDoctors);
     
@@ -126,8 +139,10 @@ async function loadSpecialties() {
     try {
         const res = await fetch('/api/get_specialties');
         const data = await res.json();
-        allSpecialties = data.specialties || [];
-        renderSpecialtiesDropdown(allSpecialties);
+        if (data.specialties && data.specialties.length > 5) {
+            allSpecialties = data.specialties;
+            renderSpecialtiesDropdown(allSpecialties);
+        }
     } catch (e) { console.error(e); }
 }
 
@@ -144,7 +159,7 @@ function renderDoctorCards(doctorsArray, containerId, showRank = false) {
     container.innerHTML = '';
 
     if (!doctorsArray || doctorsArray.length === 0) {
-        container.innerHTML = `<div class="alert alert-warning fw-bold"><i class="bi bi-exclamation-triangle"></i> No active doctor sessions found for this selection right now.</div>`;
+        container.innerHTML = `<div class="alert alert-warning fw-bold"><i class="bi bi-exclamation-triangle"></i> No active doctor sessions found right now.</div>`;
         return;
     }
 
@@ -177,19 +192,20 @@ function renderDoctorCards(doctorsArray, containerId, showRank = false) {
                 
             hSessions.forEach(s => {
                 const badgeColor = s.active_appointments >= 10 ? 'bg-danger badge-live' : (s.active_appointments > 0 ? 'bg-success' : 'bg-secondary');
-                const statusBadge = s.status === 'SESSION FULL' ? '<span class="badge bg-dark ms-2">SESSION FULL</span>' : '';
+                const statusBadge = s.status === 'SESSION FULL' ? '<span class="badge bg-dark ms-2">SESSION FULL</span>' : 
+                                   (s.status === 'BOOKING OPEN' ? '<span class="badge bg-danger ms-2">BOOK</span>' : '');
                 hospitalBlocksHtml += `
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-light">
                         <span class="text-dark fw-medium"><i class="bi bi-calendar-event text-muted me-2"></i>${s.date_time} ${statusBadge}</span>
-                        <span class="badge ${badgeColor} fs-6">${s.active_appointments} Bookings</span>
+                        <span class="badge ${badgeColor} fs-6">${s.active_appointments} Active Bookings</span>
                     </div>`;
             });
             hospitalBlocksHtml += `</div></div>`;
         }
 
         const rankHtml = showRank ? `<span class="badge bg-primary fs-6 me-2">Rank #${idx + 1}</span>` : '';
-        const highDemandHtml = doc.total_active_appointments >= 10 ? '<span class="badge bg-danger badge-live ms-2"><i class="bi bi-fire"></i> High Demand</span>' : '';
         const totalBookings = doc.total_active_appointments || doc.sessions.reduce((sum, s) => sum + s.active_appointments, 0);
+        const highDemandHtml = totalBookings >= 10 ? '<span class="badge bg-danger badge-live ms-2"><i class="bi bi-fire"></i> High Demand</span>' : '';
 
         container.innerHTML += `
             <div class="card card-custom mb-4 p-4 shadow-sm">
@@ -240,7 +256,7 @@ async function handleTopDoctors() {
     const select = document.getElementById('specialtySelect');
     const townSelect = document.getElementById('townSelect');
     const specId = select.value;
-    const specName = select.options[select.selectedIndex]?.dataset?.name || '';
+    const specName = select.options[select.selectedIndex]?.dataset?.name || specId;
     const town = townSelect.value;
 
     if (!specId) { alert('Please select a specialty first!'); return; }
@@ -249,7 +265,7 @@ async function handleTopDoctors() {
     document.getElementById('topResults').classList.add('d-none');
 
     try {
-        const res = await fetch(`/api/top_doctors?specialty_id=${specId}&specialty_name=${encodeURIComponent(specName)}&town=${town}&_t=${new Date().getTime()}`);
+        const res = await fetch(`/api/top_doctors?specialty_id=${encodeURIComponent(specId)}&specialty_name=${encodeURIComponent(specName)}&town=${encodeURIComponent(town)}&_t=${new Date().getTime()}`);
         const data = await res.json();
         
         renderDoctorCards(data.doctors, 'doctorsList', true);
