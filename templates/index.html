@@ -154,7 +154,7 @@
             <ul class="nav nav-pills justify-content-center mb-4" id="finderTabs" role="tablist">
                 <li class="nav-item">
                     <button class="nav-link active" id="search-tab" data-bs-toggle="pill" data-bs-target="#search-view">
-                        <i class="fa-solid fa-user-doctor me-2"></i>Search Doctor by Name
+                        <i class="fa-solid fa-user-doctor me-2"></i>Search Doctor / Channel ID
                     </button>
                 </li>
                 <li class="nav-item">
@@ -171,10 +171,10 @@
                     <form id="nameSearchForm" onsubmit="handleNameSearch(event)">
                         <div class="row g-3 align-items-center">
                             <div class="col-md-9">
-                                <label class="form-label fw-bold small text-muted">Doctor Name (Typo Auto-Corrected)</label>
+                                <label class="form-label fw-bold small text-muted">Doctor Name or Channel ID / URL</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                                    <input type="text" class="form-control" id="doctorNameInput" placeholder="e.g. Aruna Fernando, Bhathiya Ranasinghe..." required>
+                                    <input type="text" class="form-control" id="doctorNameInput" placeholder="e.g. Aruna Fernando, 18114, https://www.doc.lk/channel/18114" required>
                                 </div>
                             </div>
                             <div class="col-md-3 d-flex align-items-end">
@@ -339,11 +339,7 @@
             }
 
             if (!filtered || filtered.length === 0) {
-                if (rawResultsData.length > 0 && onlyActive) {
-                    showAlert("ℹ️ Doctors found, but none currently have active bookings > 0. Uncheck the 'Only Active Booking Sessions' switch to see all schedules.");
-                } else {
-                    showAlert("⚠️ No matching doctor sessions found on Doc990 for this search.");
-                }
+                showAlert("⚠️ No matching doctor sessions found on Doc990 for this search.");
                 exportBtn.style.display = 'none';
                 return;
             }
