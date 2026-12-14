@@ -8,12 +8,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 app = Flask(__name__)
 CORS(app)
 
-# Prevent Browser and API Caching to guarantee 100% LIVE data
 @app.after_request
 def add_header(response):
-    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0, max-age=0'
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     response.headers['Pragma'] = 'no-cache'
-    response.headers['Expires'] = '-1'
     return response
 
 BASE_URL = "http://doc.lk"
@@ -23,16 +21,33 @@ HEADERS = {
 
 MONTHS_REGEX = r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*'
 
-SPECIALTY_REJECT_PATTERN = re.compile(
+SPECIALTY_REJECT = re.compile(
     r'(rheumatolog|immunolog|cardiolog|neurolog|pediatric|paediatric|psychiatr|dermatolog|'
     r'radiolog|urolog|gynecolog|obstetric|surgeon|physician|oncolog|ent\b|eye\b|dental|'
     r'orthopaed|endocrinolog|gastro|nephrolog|hematolog|practitioner|consultant|patholog|'
     r'anaesthet|microbiolog|specialist|specialty|specialization)', re.I
 )
 
+TOWN_LIST = [
+    "Colombo", "Galle", "Ambalangoda", "Kandy", "Gampaha", "Negombo", 
+    "Kurunegala", "Matara", "Kalutara", "Ratnapura", "Panadura", 
+    "Anuradhapura", "Badulla", "Batticaloa", "Jaffna", "Kegalle", 
+    "Matale", "Nuwara Eliya", "Wattala", "Maharagama", "Nugegoda", 
+    "Malabe", "Dehiwala", "Moratuwa", "Kiribathgoda", "Kadawatha", "Ja-Ela"
+]
+
+def extract_town(text):
+    for town in TOWN_LIST:
+        if re.search(rf'\b{re.escape(town)}\b', text, re.I):
+            return town.title()
+    # Colombo Hospital defaults
+    if re.search(r'(nawaloka|asiri|lanka\s*hospital|durdans|ninewells|kdu|delmon|kings)', text, re.I):
+        return "Colombo"
+    return "Other"
+
 def fetch_doc_lk_specialties():
     try:
-        r = requests.get(BASE_URL, headers=HEADERS, timeout=8)
+        r = requests.get(BASE_URL, headers=HEADERS, timeout=6)
         soup = BeautifulSoup(r.text, 'html.parser')
         select = soup.find('select', {'name': re.compile(r'special', re.I)}) or \
                  soup.find('select', {'id': re.compile(r'special', re.I)})
@@ -51,71 +66,89 @@ def fetch_doc_lk_specialties():
 def parse_channel_page(channel_url, fallback_doc_name="Unknown Doctor"):
     results = []
     doc_name = fallback_doc_name
+    default_hospital = "HOSPITAL SESSION"
+
     try:
-        r = requests.get(channel_url, headers=HEADERS, timeout=10)
-        if r.status_code != 200: return doc_name, results
+        r = requests.get(channel_url, headers=HEADERS, timeout=6)
+        if r.status_code != 200:
+            return doc_name, results
+        
         soup = BeautifulSoup(r.text, 'html.parser')
 
-        hosp_name = "General Hospital"
-        
-        # 1. Extract Exact Hospital Name from Page Title
-        # Title Format: "Channel Dr. BHATHIYA RANASINGHE - NAWALOKA HOSPITAL - COLOMBO 02 - Doc990"
+        # 1. Doctor & Hospital from Title
         title_tag = soup.find('title')
         if title_tag:
-            t_txt = title_tag.get_text()
-            m_doc = re.search(r'Channel\s+(.*?)\s+-', t_txt, re.I)
-            if m_doc: 
-                doc_name = m_doc.group(1).strip()
-            
-            # Split by '-' and extract the middle parts for the Hospital Name
-            parts = t_txt.split('-')
-            if len(parts) >= 3:
-                extracted_hosp = " - ".join([p.strip() for p in parts[1:-1]]).strip()
-                if extracted_hosp and "Doc990" not in extracted_hosp:
-                    hosp_name = extracted_hosp
+            t_txt = title_tag.get_text().strip()
+            parts = [p.strip() for p in t_txt.split('-')]
+            if len(parts) >= 2:
+                d_m = re.sub(r'^Channel\s+', '', parts[0], flags=re.I).strip()
+                if d_m: doc_name = d_m
+                if len(parts) >= 3:
+                    mid = " - ".join(parts[1:-1]).strip()
+                    if mid and "Doc990" not in mid:
+                        default_hospital = mid.upper()
+                else:
+                    default_hospital = parts[1].replace('Doc990', '').strip().upper()
 
-        # Fallback if title extraction fails
-        if hosp_name == "General Hospital":
-            for tag in soup.find_all(['div', 'h4', 'strong', 'span']):
-                tag_txt = tag.get_text(strip=True)
-                if tag_txt.endswith('SESSIONS') and len(tag_txt) < 80:
-                    potential = tag_txt.replace('SESSIONS', '').replace('-','').strip()
-                    if potential and not SPECIALTY_REJECT_PATTERN.search(potential):
-                        hosp_name = potential
-                        break
+        current_hospital = default_hospital
+        current_town = extract_town(current_hospital)
 
-        doc_name = re.sub(r'^Channel\s+', '', doc_name, flags=re.I).strip()
+        # 2. Extract Sessions line-by-line
+        page_text = soup.get_text(separator="\n")
+        lines = [line.strip() for line in page_text.split("\n") if line.strip()]
 
-        # 2. Extract Sessions (Bulletproof extraction from <li> or <tr>)
-        blocks = soup.find_all(['li', 'tr'])
-        if not blocks:
-            blocks = soup.find_all('div', class_=re.compile(r'row|list-group-item', re.I))
+        i = 0
+        while i < len(lines):
+            line = lines[i]
 
-        for block in blocks:
-            txt = " ".join(block.stripped_strings)
-            # Find blocks containing both a month and "ACTIVE APPOINTMENT"
-            if "ACTIVE APPOINTMENT" in txt.upper() and re.search(MONTHS_REGEX, txt, re.I):
+            # Track Hospital Headers e.g. "NAWALOKA HOSPITAL - COLOMBO 02 SESSIONS"
+            if re.search(r'SESSIONS?$', line, re.I) and len(line) < 80:
+                potential_hosp = re.sub(r'\s*SESSIONS?$', '', line, flags=re.I).strip()
+                if potential_hosp and not SPECIALTY_REJECT.search(potential_hosp) and len(potential_hosp) > 3:
+                    current_hospital = potential_hosp.upper()
+                    current_town = extract_town(current_hospital)
+
+            # Detect Session Date (e.g. November 13, 2026)
+            date_m = re.search(rf'({MONTHS_REGEX}\s+\d{{1,2}},?\s+\d{{4}})', line, re.I)
+            if date_m:
+                date_str = date_m.group(1).strip()
                 
-                # Extract Bookings (Even if "SESSION FULL 30")
-                act_m = re.search(r'ACTIVE\s*APPOINTMENTS?\W*(\d+)', txt, re.I)
+                # Scan window for Time, Active Appointments, and Status
+                window = lines[i : min(i + 10, len(lines))]
+                window_txt = " ".join(window)
+
+                # Time
+                tm = re.search(r'((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\s+\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?)', window_txt, re.I)
+                if not tm:
+                    tm = re.search(r'(\d{1,2}:\d{2}\s*(?:AM|PM|am|pm))', window_txt, re.I)
+                time_str = tm.group(1).strip() if tm else ""
+
+                # Active Appointments Count (Handles "ACTIVE APPOINTMENTS \n 30" & "SESSION FULL 30")
+                act_m = re.search(r'ACTIVE\s*APPOINTMENTS?[\s\:\-]+(\d+)', window_txt, re.I)
                 count = int(act_m.group(1)) if act_m else 0
 
-                # Extract Date Time
-                dt_m = re.search(r'((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}.*?(?:AM|PM|am|pm|\d{2}:\d{2}))', txt, re.I)
-                if not dt_m: 
-                    dt_m = re.search(r'((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4})', txt, re.I)
-                
-                dt_str = dt_m.group(1).strip() if dt_m else "Session Date Available"
-                # Clean up trailing texts
-                dt_str = re.sub(r'(ACTIVE|APPOINTMENT|RS).*', '', dt_str, flags=re.I).strip()
+                # Status
+                status = "ACTIVE"
+                if re.search(r'SESSION\s*FULL', window_txt, re.I):
+                    status = "SESSION FULL"
+                elif re.search(r'HOLIDAY', window_txt, re.I):
+                    status = "HOLIDAY"
+                elif re.search(r'CANCELLED', window_txt, re.I):
+                    status = "CANCELLED"
+
+                full_datetime = f"{date_str} {time_str}".strip()
 
                 results.append({
                     'doctor_name': doc_name,
-                    'hospital': hosp_name.upper(),
-                    'date_time': dt_str,
+                    'hospital': current_hospital,
+                    'town': current_town,
+                    'date_time': full_datetime,
                     'active_appointments': count,
+                    'status': status,
                     'source_url': channel_url
                 })
+
+            i += 1
 
         # Deduplicate
         seen = set()
@@ -127,47 +160,76 @@ def parse_channel_page(channel_url, fallback_doc_name="Unknown Doctor"):
                 unique_sessions.append(s)
 
         return doc_name, unique_sessions
+
     except Exception as e:
         return doc_name, results
 
 @app.route('/')
-def index(): return render_template('index.html')
+def index(): 
+    return render_template('index.html')
 
 @app.route('/api/get_specialties')
-def get_specialties(): return jsonify({'specialties': fetch_doc_lk_specialties()})
+def get_specialties(): 
+    return jsonify({'specialties': fetch_doc_lk_specialties()})
 
 @app.route('/api/search')
 def search():
-    query = request.args.get('query', '').strip()
-    if not query: return jsonify({'error': 'No doctor name provided'}), 400
+    raw_query = request.args.get('query', '').strip()
+    if not raw_query: 
+        return jsonify({'error': 'No doctor name provided'}), 400
 
-    search_url = f"{BASE_URL}/search?doctor={requests.utils.quote(query)}"
-    try:
-        r = requests.get(search_url, headers=HEADERS, timeout=10)
-        soup = BeautifulSoup(r.text, 'html.parser')
+    # Clean query: Remove prefixes like Dr. / Prof. that cause Doc.lk search to fail
+    clean_query = re.sub(r'^(dr\.|dr|doctor|prof\.|prof)\s+', '', raw_query, flags=re.I).strip()
 
-        channel_links = []
-        for a in soup.find_all('a', href=re.compile(r'/channel/\d+')):
-            href = a.get('href')
-            full_url = href if href.startswith('http') else BASE_URL + href
-            if full_url not in channel_links: channel_links.append(full_url)
+    search_urls = [
+        f"{BASE_URL}/search?doctor={requests.utils.quote(clean_query)}"
+    ]
+    # Fallback to last name if full name was multiple words
+    words = clean_query.split()
+    if len(words) > 1:
+        search_urls.append(f"{BASE_URL}/search?doctor={requests.utils.quote(words[-1])}")
 
-        all_sessions = []
-        # INCREASED LIMIT to 25 to catch all hospitals for busy doctors like Dr. Bhathiya
-        with ThreadPoolExecutor(max_workers=15) as executor:
-            futures = [executor.submit(parse_channel_page, url) for url in channel_links[:25]]
-            for future in as_completed(futures):
-                _, sessions = future.result()
-                all_sessions.extend(sessions)
+    channel_links = []
+    seen = set()
 
-        return jsonify({'query': query, 'total_sessions': len(all_sessions), 'sessions': all_sessions})
-    except Exception as e: return jsonify({'error': str(e)}), 500
+    for s_url in search_urls:
+        try:
+            r = requests.get(s_url, headers=HEADERS, timeout=6)
+            soup = BeautifulSoup(r.text, 'html.parser')
+            for a in soup.find_all('a', href=re.compile(r'/channel/\d+')):
+                href = a.get('href')
+                full_url = href if href.startswith('http') else BASE_URL + href
+                if full_url not in seen:
+                    seen.add(full_url)
+                    channel_links.append(full_url)
+            if len(channel_links) >= 1:
+                break
+        except:
+            continue
+
+    all_sessions = []
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = [executor.submit(parse_channel_page, url) for url in channel_links[:12]]
+        for future in as_completed(futures):
+            _, sessions = future.result()
+            all_sessions.extend(sessions)
+
+    # Filter to doctor name if we used fallback last name
+    if words and len(words) > 1:
+        filtered = [s for s in all_sessions if words[-1].lower() in s['doctor_name'].lower()]
+        if filtered:
+            all_sessions = filtered
+
+    return jsonify({'query': raw_query, 'total_sessions': len(all_sessions), 'sessions': all_sessions})
 
 @app.route('/api/top_doctors')
 def top_doctors():
     spec_id = request.args.get('specialty_id', '').strip()
     spec_name = request.args.get('specialty_name', '').strip()
-    if not spec_id and not spec_name: return jsonify({'error': 'Specialty required'}), 400
+    town_filter = request.args.get('town', 'All').strip()
+
+    if not spec_id and not spec_name: 
+        return jsonify({'error': 'Specialty required'}), 400
 
     search_urls = [
         f"{BASE_URL}/search?specialization={spec_id}",
@@ -179,7 +241,7 @@ def top_doctors():
     seen = set()
     for s_url in search_urls:
         try:
-            r = requests.get(s_url, headers=HEADERS, timeout=8)
+            r = requests.get(s_url, headers=HEADERS, timeout=6)
             soup = BeautifulSoup(r.text, 'html.parser')
             for a in soup.find_all('a', href=re.compile(r'/channel/\d+')):
                 href = a.get('href')
@@ -187,14 +249,20 @@ def top_doctors():
                 if full_url not in seen:
                     seen.add(full_url)
                     channel_links.append(full_url)
-            if len(channel_links) >= 15: break # Gather more channels for leaderboard
+            if len(channel_links) >= 10: break
         except: continue
 
     doctor_map = {}
-    with ThreadPoolExecutor(max_workers=15) as executor:
-        futures = [executor.submit(parse_channel_page, url) for url in channel_links[:25]]
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = [executor.submit(parse_channel_page, url) for url in channel_links[:14]]
         for future in as_completed(futures):
             doc_name, sessions = future.result()
+            if not sessions: continue
+
+            # Apply Town Filter
+            if town_filter and town_filter.lower() != 'all':
+                sessions = [s for s in sessions if town_filter.lower() in s['town'].lower() or town_filter.lower() in s['hospital'].lower()]
+
             if not sessions: continue
 
             if doc_name not in doctor_map:
@@ -208,8 +276,9 @@ def top_doctors():
                 doctor_map[doc_name]['sessions'].append(s)
                 doctor_map[doc_name]['total_active_appointments'] += s['active_appointments']
 
-    ranked_doctors = list(doctor_map.values())
-    ranked_doctors.sort(key=lambda x: x['total_active_appointments'], reverse=True)
-    return jsonify({'specialty': spec_name or spec_id, 'doctors_found': len(ranked_doctors), 'doctors': ranked_doctors})
+    ranked = list(doctor_map.values())
+    ranked.sort(key=lambda x: x['total_active_appointments'], reverse=True)
+    return jsonify({'specialty': spec_name, 'town': town_filter, 'doctors_found': len(ranked), 'doctors': ranked})
 
-if __name__ == '__main__': app.run(debug=True, port=5000)
+if __name__ == '__main__': 
+    app.run(debug=True, port=5000)
