@@ -8,30 +8,31 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
         body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .hero-header { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); color: white; padding: 2.5rem 0; margin-bottom: 2rem; }
+        .hero-header { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); color: white; padding: 2rem 0; margin-bottom: 2rem; }
         .card-custom { border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
         .nav-pills .nav-link.active { background-color: #0d6efd; font-weight: 600; }
         .badge-live { animation: blink 2s infinite; }
         @keyframes blink { 0% { opacity: 0.8; } 50% { opacity: 1; } 100% { opacity: 0.8; } }
+        .town-badge { background-color: #ffc107; color: #000; font-weight: bold; font-size: 0.8rem; padding: 3px 8px; border-radius: 4px; }
     </style>
 </head>
 <body>
 
 <div class="hero-header text-center">
     <div class="container">
-        <h1><i class="bi bi-broadcast badge-live text-danger"></i> Doc990 LIVE Doctor Finder</h1>
-        <p class="lead mb-0">Real-time sessions & live booking counts directly from hospitals</p>
+        <h1><i class="bi bi-broadcast text-danger badge-live"></i> Doc990 LIVE Doctor Finder</h1>
+        <p class="lead mb-0">Search Live Sessions, Booking Counts & Leaderboards by City/Town</p>
     </div>
 </div>
 
 <div class="container mb-5">
     <div class="card card-custom p-3 mb-4">
         <ul class="nav nav-pills nav-justified" id="mainTab" role="tablist">
-            <li class="nav-item" role="presentation">
+            <li class="nav-item">
                 <button class="nav-link active" id="search-tab" data-bs-toggle="tab" data-bs-target="#search-panel" type="button"><i class="bi bi-search"></i> Search Doctor by Name</button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="top-tab" data-bs-toggle="tab" data-bs-target="#top-panel" type="button"><i class="bi bi-trophy-fill"></i> Live Leaderboard (Specialty)</button>
+            <li class="nav-item">
+                <button class="nav-link" id="top-tab" data-bs-toggle="tab" data-bs-target="#top-panel" type="button"><i class="bi bi-trophy-fill"></i> Leaderboard (Specialty & Town)</button>
             </li>
         </ul>
     </div>
@@ -42,45 +43,61 @@
             <div class="card card-custom p-4 mb-4 border-top border-primary border-4">
                 <form id="searchForm" class="row g-3 align-items-center">
                     <div class="col-md-9">
-                        <label class="form-label fw-bold">Enter Doctor Name</label>
-                        <input type="text" id="doctorQuery" class="form-control form-control-lg" placeholder="e.g. Aruna Caldera" required>
+                        <label class="form-label fw-bold">Doctor Name</label>
+                        <input type="text" id="doctorQuery" class="form-control form-control-lg" placeholder="e.g. Bhathiya Ranasinghe or Aruna Caldera" required>
                     </div>
                     <div class="col-md-3 d-grid mt-auto">
-                        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-search"></i> Find Live Data</button>
+                        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-search"></i> Search Live</button>
                     </div>
                 </form>
             </div>
             <div id="searchSpinner" class="text-center d-none my-5">
-                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-                <p class="mt-2 text-muted fw-bold">Fetching Live Data from Hospitals...</p>
+                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+                <p class="mt-2 text-muted fw-bold">Scanning Live Sessions from Hospitals...</p>
             </div>
             <div id="searchResults" class="d-none">
                 <div id="searchDoctorsList"></div>
             </div>
         </div>
 
-        <!-- TAB 2: LEADERBOARD BY SPECIALTY -->
+        <!-- TAB 2: LEADERBOARD BY SPECIALTY & TOWN -->
         <div class="tab-pane fade" id="top-panel" role="tabpanel">
             <div class="card card-custom p-4 mb-4 border-top border-success border-4">
-                <div class="row g-3 align-items-center">
-                    <div class="col-md-12 mb-2">
-                        <label class="form-label fw-bold"><i class="bi bi-funnel"></i> Search & Select Specialty</label>
-                        <!-- Specialty Search Bar -->
-                        <input type="text" id="specialtySearchBar" class="form-control mb-2" placeholder="Type here to search specialty... (e.g. cardio, neuro)">
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label class="form-label fw-bold"><i class="bi bi-search"></i> Search Specialty</label>
+                        <input type="text" id="specialtySearchBar" class="form-control" placeholder="Type to filter specialties (e.g. cardio, neuro)...">
                     </div>
-                    <div class="col-md-9">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Select Specialty</label>
                         <select id="specialtySelect" class="form-select form-select-lg">
                             <option value="">Loading specialties...</option>
                         </select>
                     </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold"><i class="bi bi-geo-alt-fill text-danger"></i> Select Town / City</label>
+                        <select id="townSelect" class="form-select form-select-lg">
+                            <option value="All">All Island (සියලුම නගර)</option>
+                            <option value="Colombo">Colombo (කොළඹ)</option>
+                            <option value="Galle">Galle (ගාල්ල)</option>
+                            <option value="Ambalangoda">Ambalangoda (අම්බලන්ගොඩ)</option>
+                            <option value="Kandy">Kandy (මහනුවර)</option>
+                            <option value="Gampaha">Gampaha (ගම්පහ)</option>
+                            <option value="Negombo">Negombo (මීගමුව)</option>
+                            <option value="Kurunegala">Kurunegala (කුරුණෑගල)</option>
+                            <option value="Matara">Matara (මාතර)</option>
+                            <option value="Kalutara">Kalutara (කළුතර)</option>
+                            <option value="Ratnapura">Ratnapura (රත්නපුර)</option>
+                        </select>
+                    </div>
                     <div class="col-md-3 d-grid mt-auto">
-                        <button id="findTopDocsBtn" class="btn btn-success btn-lg"><i class="bi bi-award-fill"></i> View Live Board</button>
+                        <button id="findTopDocsBtn" class="btn btn-success btn-lg"><i class="bi bi-award-fill"></i> View Leaderboard</button>
                     </div>
                 </div>
             </div>
             <div id="topSpinner" class="text-center d-none my-5">
-                <div class="spinner-border text-success" style="width: 3rem; height: 3rem;" role="status"></div>
-                <p class="mt-2 text-muted fw-bold">Analyzing Live Booking Data...</p>
+                <div class="spinner-border text-success" style="width: 3rem; height: 3rem;"></div>
+                <p class="mt-2 text-muted fw-bold">Ranking Top Doctors w.r.t Active Bookings...</p>
             </div>
             <div id="topResults" class="d-none">
                 <div id="doctorsList"></div>
@@ -98,7 +115,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('searchForm').addEventListener('submit', handleSearch);
     document.getElementById('findTopDocsBtn').addEventListener('click', handleTopDoctors);
     
-    // Specialty Search Bar Logic
     document.getElementById('specialtySearchBar').addEventListener('input', function(e) {
         const term = e.target.value.toLowerCase();
         const filtered = allSpecialties.filter(sp => sp.name.toLowerCase().includes(term));
@@ -115,51 +131,56 @@ async function loadSpecialties() {
     } catch (e) { console.error(e); }
 }
 
-function renderSpecialtiesDropdown(specialtiesList) {
+function renderSpecialtiesDropdown(list) {
     const select = document.getElementById('specialtySelect');
     select.innerHTML = '<option value="">-- Choose a Specialty --</option>';
-    specialtiesList.forEach(sp => {
+    list.forEach(sp => {
         select.innerHTML += `<option value="${sp.id}" data-name="${sp.name}">${sp.name}</option>`;
     });
 }
 
-// Universal UI Builder for Doctor Cards (Used for both Name Search and Leaderboard)
 function renderDoctorCards(doctorsArray, containerId, showRank = false) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
 
     if (!doctorsArray || doctorsArray.length === 0) {
-        container.innerHTML = `<div class="alert alert-warning fw-bold"><i class="bi bi-exclamation-triangle"></i> No active sessions found for this query right now.</div>`;
+        container.innerHTML = `<div class="alert alert-warning fw-bold"><i class="bi bi-exclamation-triangle"></i> No active doctor sessions found for this selection right now.</div>`;
         return;
     }
 
     doctorsArray.forEach((doc, idx) => {
-        // Group sessions by Hospital
         let hospitalGroups = {};
         doc.sessions.forEach(s => {
-            if (!hospitalGroups[s.hospital]) hospitalGroups[s.hospital] = [];
-            hospitalGroups[s.hospital].push(s);
+            if (!hospitalGroups[s.hospital]) hospitalGroups[s.hospital] = { sessions: [], town: s.town };
+            hospitalGroups[s.hospital].sessions.push(s);
         });
 
         let hospitalBlocksHtml = '';
         for (let h in hospitalGroups) {
-            let hSessions = hospitalGroups[h];
+            let hData = hospitalGroups[h];
+            let hSessions = hData.sessions;
             let totalHBookings = hSessions.reduce((sum, s) => sum + s.active_appointments, 0);
             
             hospitalBlocksHtml += `
             <div class="mb-3 border rounded p-3 bg-white shadow-sm border-start border-primary border-4">
-                <h6 class="fw-bold text-primary mb-3 border-bottom pb-2">
-                    <i class="bi bi-building"></i> ${h} 
-                    <span class="badge bg-secondary ms-2">${hSessions.length} Sessions</span> 
-                    <span class="badge bg-success ms-1">${totalHBookings} Live Bookings Here</span>
-                </h6>
+                <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+                    <h6 class="fw-bold text-primary mb-0">
+                        <i class="bi bi-building"></i> ${h} 
+                        <span class="town-badge ms-2"><i class="bi bi-geo-alt"></i> ${hData.town}</span>
+                    </h6>
+                    <div>
+                        <span class="badge bg-secondary">${hSessions.length} Sessions</span> 
+                        <span class="badge bg-success ms-1">${totalHBookings} Live Bookings</span>
+                    </div>
+                </div>
                 <div>`;
                 
             hSessions.forEach(s => {
                 const badgeColor = s.active_appointments >= 10 ? 'bg-danger badge-live' : (s.active_appointments > 0 ? 'bg-success' : 'bg-secondary');
+                const statusBadge = s.status === 'SESSION FULL' ? '<span class="badge bg-dark ms-2">SESSION FULL</span>' : '';
                 hospitalBlocksHtml += `
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-light">
-                        <span class="text-dark fw-medium"><i class="bi bi-calendar-event text-muted me-2"></i>${s.date_time}</span>
+                        <span class="text-dark fw-medium"><i class="bi bi-calendar-event text-muted me-2"></i>${s.date_time} ${statusBadge}</span>
                         <span class="badge ${badgeColor} fs-6">${s.active_appointments} Bookings</span>
                     </div>`;
             });
@@ -169,7 +190,6 @@ function renderDoctorCards(doctorsArray, containerId, showRank = false) {
         const rankHtml = showRank ? `<span class="badge bg-primary fs-6 me-2">Rank #${idx + 1}</span>` : '';
         const highDemandHtml = doc.total_active_appointments >= 10 ? '<span class="badge bg-danger badge-live ms-2"><i class="bi bi-fire"></i> High Demand</span>' : '';
         const totalBookings = doc.total_active_appointments || doc.sessions.reduce((sum, s) => sum + s.active_appointments, 0);
-        const chanUrl = doc.channel_url || (doc.sessions[0] ? doc.sessions[0].source_url : '#');
 
         container.innerHTML += `
             <div class="card card-custom mb-4 p-4 shadow-sm">
@@ -181,18 +201,17 @@ function renderDoctorCards(doctorsArray, containerId, showRank = false) {
                     </div>
                     <div class="text-end">
                         <span class="badge bg-success fs-5 mb-2">${totalBookings} Total Live Bookings</span><br>
-                        <a href="${chanUrl}" target="_blank" class="btn btn-primary"><i class="bi bi-calendar-check"></i> Channel Now</a>
+                        <a href="${doc.channel_url}" target="_blank" class="btn btn-primary"><i class="bi bi-calendar-check"></i> Channel Now</a>
                     </div>
                 </div>
                 <div class="bg-light p-3 rounded">
-                    <h5 class="fw-bold mb-3 text-secondary"><i class="bi bi-hospital"></i> Hospital Breakdown & Live Sessions:</h5>
+                    <h5 class="fw-bold mb-3 text-secondary"><i class="bi bi-hospital"></i> Hospital Breakdown:</h5>
                     ${hospitalBlocksHtml}
                 </div>
             </div>`;
     });
 }
 
-// Tab 1: Search By Name
 async function handleSearch(e) {
     e.preventDefault();
     const query = document.getElementById('doctorQuery').value.trim();
@@ -202,10 +221,9 @@ async function handleSearch(e) {
     document.getElementById('searchResults').classList.add('d-none');
 
     try {
-        const res = await fetch(`/api/search?query=${encodeURIComponent(query)}`);
+        const res = await fetch(`/api/search?query=${encodeURIComponent(query)}&_t=${new Date().getTime()}`);
         const data = await res.json();
         
-        // Convert flat sessions to doctor-grouped format for uniform UI
         let docMap = {};
         (data.sessions || []).forEach(s => {
             if (!docMap[s.doctor_name]) docMap[s.doctor_name] = { doctor_name: s.doctor_name, sessions: [], channel_url: s.source_url };
@@ -218,19 +236,20 @@ async function handleSearch(e) {
     finally { document.getElementById('searchSpinner').classList.add('d-none'); }
 }
 
-// Tab 2: Top Doctors
 async function handleTopDoctors() {
     const select = document.getElementById('specialtySelect');
+    const townSelect = document.getElementById('townSelect');
     const specId = select.value;
     const specName = select.options[select.selectedIndex]?.dataset?.name || '';
-    if (!specId) { alert('Please select a specialty!'); return; }
+    const town = townSelect.value;
+
+    if (!specId) { alert('Please select a specialty first!'); return; }
 
     document.getElementById('topSpinner').classList.remove('d-none');
     document.getElementById('topResults').classList.add('d-none');
 
     try {
-        // Add timestamp to query to absolutely bypass any browser cache
-        const res = await fetch(`/api/top_doctors?specialty_id=${specId}&specialty_name=${encodeURIComponent(specName)}&_t=${new Date().getTime()}`);
+        const res = await fetch(`/api/top_doctors?specialty_id=${specId}&specialty_name=${encodeURIComponent(specName)}&town=${town}&_t=${new Date().getTime()}`);
         const data = await res.json();
         
         renderDoctorCards(data.doctors, 'doctorsList', true);
