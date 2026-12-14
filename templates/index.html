@@ -18,7 +18,7 @@
         .hospital-card { background: white; border-radius: 1rem; border: 1px solid #e2e8f0; margin-bottom: 1.25rem; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
         .hospital-card-header { padding: 1rem 1.25rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         .badge-active { background: #10b981; color: white; font-weight: 700; font-size: 0.95rem; padding: 0.4rem 0.85rem; border-radius: 50px; }
-        .rank-tag { width: 36px; height: 36px; border-radius: 50%; background: #fef08a; color: #854d0e; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; }
+        .rank-tag { width: 38px; height: 38px; border-radius: 50%; background: #fef08a; color: #854d0e; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; }
         .quick-btn { font-size: 0.8rem; border-radius: 50px; padding: 0.35rem 0.85rem; margin: 0.2rem; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; cursor: pointer; }
         .quick-btn:hover { background: #2563eb; color: white; }
     </style>
@@ -27,7 +27,7 @@
 
     <div class="hero-banner">
         <h1 class="fw-bold mb-2"><i class="fas fa-stethoscope me-2"></i> Doc990 & eChannelling LIVE Doctor Tracker</h1>
-        <p class="fs-5 opacity-90 mb-0">Real-Time Hospital Sessions & Active Patients Scanner across Sri Lanka</p>
+        <p class="fs-5 opacity-90 mb-0">Live Active Patients & Channel Sessions across all Hospitals in Sri Lanka</p>
     </div>
 
     <div class="container pb-5">
@@ -51,17 +51,19 @@
                     <form onsubmit="handleDoctorSearch(event)">
                         <div class="input-group input-group-lg mb-2">
                             <span class="input-group-text bg-light"><i class="fas fa-search text-primary"></i></span>
-                            <input type="text" id="doctorQueryInput" class="form-control" placeholder="Search doctor name (e.g. Aruna Fernando, Bhathiya, Ruwan) or Channel ID..." required>
+                            <input type="text" id="doctorQueryInput" class="form-control" placeholder="Search ANY doctor name (e.g. Sunil, Bhathiya, Ruwan, Fernando, Perera) or Channel ID..." required>
                             <button type="submit" class="btn btn-primary px-4 fw-bold">
                                 <i class="fas fa-search me-1"></i> Find Doctors
                             </button>
                         </div>
                     </form>
                     <div class="mt-2 text-muted small">
-                        <strong>Quick Examples:</strong>
-                        <button type="button" class="quick-btn" onclick="quickSearch('Dr. Aruna Fernando')">Dr. Aruna Fernando</button>
-                        <button type="button" class="quick-btn" onclick="quickSearch('Dr. Bhathiya Ranasinghe')">Dr. Bhathiya Ranasinghe</button>
-                        <button type="button" class="quick-btn" onclick="quickSearch('18114')">Channel #18114 (Mount Lotus)</button>
+                        <strong>Try searching different doctors:</strong>
+                        <button type="button" class="quick-btn" onclick="quickSearch('Dr. Bhathiya Ranasinghe')">Dr. Bhathiya Ranasinghe (Surgeon)</button>
+                        <button type="button" class="quick-btn" onclick="quickSearch('Dr. Sunil Perera')">Dr. Sunil Perera (Neurologist)</button>
+                        <button type="button" class="quick-btn" onclick="quickSearch('Dr. Ruwan Ekanayake')">Dr. Ruwan Ekanayake (Cardio)</button>
+                        <button type="button" class="quick-btn" onclick="quickSearch('Fernando')">All 'Fernando' Doctors</button>
+                        <button type="button" class="quick-btn" onclick="quickSearch('Perera')">All 'Perera' Doctors</button>
                     </div>
                 </div>
 
@@ -72,14 +74,16 @@
                             <div class="col-md-5">
                                 <label class="form-label fw-bold text-secondary mb-1">Select Specialty:</label>
                                 <select id="specialtySelect" class="form-select form-select-lg">
-                                    <option value="31">Eye Surgeon / Ophthalmologist</option>
                                     <option value="36">General Surgeon</option>
                                     <option value="15">Cardiologist</option>
+                                    <option value="31">Eye Surgeon / Ophthalmologist</option>
                                     <option value="61">Paediatrician</option>
                                     <option value="24">Dermatologist</option>
                                     <option value="29">ENT Surgeon</option>
                                     <option value="51">Neurologist</option>
                                     <option value="40">Gynecologist / Obstetrician</option>
+                                    <option value="58">Orthopedic Surgeon</option>
+                                    <option value="18">General Physician</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
@@ -166,8 +170,8 @@
                     listContainer.innerHTML = `
                         <div class="alert alert-warning text-center p-4 rounded-4 shadow-sm">
                             <i class="fas fa-user-slash fa-2x mb-2 text-warning"></i>
-                            <h5 class="fw-bold">No doctors found matching your criteria.</h5>
-                            <p class="mb-0 text-muted">Try typing a part of the name (e.g. "Aruna", "Bhathiya") or select All Cities.</p>
+                            <h5 class="fw-bold">No doctors found matching your search.</h5>
+                            <p class="mb-0 text-muted">Try searching with a surname or first name (e.g. Sunil, Bhathiya, Fernando, Silva).</p>
                         </div>
                     `;
                     return;
@@ -219,42 +223,64 @@
             document.getElementById('loaderTitle').innerText = `Fetching live patient sessions for ${doc.name} across all hospitals...`;
 
             try {
-                const res = await fetch('/api/doctor_details', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        name: doc.name,
-                        channels: doc.channels
-                    })
-                });
-                const data = await res.json();
+                // Fetch each hospital channel concurrently
+                const channelPromises = doc.channels.map(ch => 
+                    fetch('/api/channel_session', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(ch)
+                    }).then(r => r.json()).catch(() => ({
+                        hospital: ch.hospital,
+                        town: ch.town,
+                        source: ch.source,
+                        url: ch.url,
+                        total_active: 0,
+                        sessions: []
+                    }))
+                );
+
+                const hospitals = await Promise.all(channelPromises);
+
+                // Sort Hospitals from HIGHEST Patient Count to LOWEST
+                hospitals.sort((a, b) => b.total_active - a.total_active);
+
+                const grandTotal = hospitals.reduce((sum, h) => sum + h.total_active, 0);
+
                 loader.classList.add('d-none');
                 detailsContainer.classList.remove('d-none');
-
-                const hospitals = data.hospitals || [];
 
                 let hospCardsHtml = '';
                 hospitals.forEach((h, idx) => {
                     let sessionsRow = '';
-                    h.sessions.forEach(s => {
-                        sessionsRow += `
+                    if (h.sessions && h.sessions.length > 0) {
+                        h.sessions.forEach(s => {
+                            sessionsRow += `
+                                <tr>
+                                    <td class="fw-bold">${s.date} <span class="badge bg-light text-secondary ms-1">${s.day}</span></td>
+                                    <td><i class="far fa-clock text-muted me-1"></i>${s.time}</td>
+                                    <td>
+                                        <span class="badge badge-active">
+                                            <i class="fas fa-users me-1"></i>${s.active_count} Active Patients
+                                        </span>
+                                    </td>
+                                    <td><span class="badge bg-info text-dark">${s.status}</span></td>
+                                    <td class="text-end">
+                                        <a href="${h.url}" target="_blank" class="btn btn-sm btn-primary fw-bold px-3">
+                                            Book (${h.source})
+                                        </a>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        sessionsRow = `
                             <tr>
-                                <td class="fw-bold">${s.date} <span class="badge bg-light text-secondary ms-1">${s.day}</span></td>
-                                <td><i class="far fa-clock text-muted me-1"></i>${s.time}</td>
-                                <td>
-                                    <span class="badge badge-active">
-                                        <i class="fas fa-users me-1"></i>${s.active_count} Active Patients
-                                    </span>
-                                </td>
-                                <td><span class="badge bg-info text-dark">${s.status}</span></td>
-                                <td class="text-end">
-                                    <a href="${h.url}" target="_blank" class="btn btn-sm btn-primary fw-bold px-3">
-                                        Book (${h.source})
-                                    </a>
+                                <td colspan="5" class="text-muted text-center py-2">
+                                    No active booking session right now. <a href="${h.url}" target="_blank">Check Doc990 page</a>.
                                 </td>
                             </tr>
                         `;
-                    });
+                    }
 
                     hospCardsHtml += `
                         <div class="hospital-card">
@@ -263,7 +289,7 @@
                                     <span class="rank-tag me-2">#${idx + 1}</span>
                                     <div>
                                         <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-hospital text-danger me-1"></i>${h.hospital}</h5>
-                                        <small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${h.town} | Source: <span class="fw-bold text-primary">${h.source}</span></small>
+                                        <small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${h.town} | Platform: <span class="fw-bold text-primary">${h.source}</span></small>
                                     </div>
                                 </div>
                                 <div class="mt-2 mt-md-0">
@@ -302,14 +328,14 @@
                         <div class="card bg-dark text-white p-4 rounded-4 shadow-sm mb-4">
                             <div class="d-flex flex-wrap justify-content-between align-items-center">
                                 <div>
-                                    <h2 class="fw-bold mb-1">${data.doctor_name}</h2>
+                                    <h2 class="fw-bold mb-1">${doc.name}</h2>
                                     <span class="badge bg-primary fs-6">${doc.specialty}</span>
                                 </div>
                                 <div class="mt-3 mt-md-0 text-end">
                                     <span class="badge bg-success fs-5 px-3 py-2 fw-bold">
-                                        <i class="fas fa-users me-1"></i> Grand Total: ${data.grand_total_active} Active Patients
+                                        <i class="fas fa-users me-1"></i> Grand Total: ${grandTotal} Active Patients
                                     </span>
-                                    <div class="text-white-50 small mt-1">Ranked from Highest to Lowest Hospital Patients</div>
+                                    <div class="text-white-50 small mt-1">Hospitals ranked from Highest to Lowest Patients</div>
                                 </div>
                             </div>
                         </div>
