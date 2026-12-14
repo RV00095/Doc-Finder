@@ -87,13 +87,6 @@
             background: #fee2e2;
             color: #dc2626;
             border-color: #fca5a5;
-            animation: pulse-border 2s infinite;
-        }
-
-        @keyframes pulse-border {
-            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
-            70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
         }
 
         .session-item {
@@ -154,7 +147,7 @@
             <ul class="nav nav-pills justify-content-center mb-4" id="finderTabs" role="tablist">
                 <li class="nav-item">
                     <button class="nav-link active" id="search-tab" data-bs-toggle="pill" data-bs-target="#search-view">
-                        <i class="fa-solid fa-user-doctor me-2"></i>Search Doctor / Channel ID
+                        <i class="fa-solid fa-user-doctor me-2"></i>Search Doctor by Name
                     </button>
                 </li>
                 <li class="nav-item">
@@ -171,10 +164,10 @@
                     <form id="nameSearchForm" onsubmit="handleNameSearch(event)">
                         <div class="row g-3 align-items-center">
                             <div class="col-md-9">
-                                <label class="form-label fw-bold small text-muted">Doctor Name or Channel ID / URL</label>
+                                <label class="form-label fw-bold small text-muted">Doctor Name or Channel ID</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                                    <input type="text" class="form-control" id="doctorNameInput" placeholder="e.g. Aruna Fernando, 18114, https://www.doc.lk/channel/18114" required>
+                                    <input type="text" class="form-control" id="doctorNameInput" placeholder="e.g. Aruna Fernando, 18114, Bhathiya Ranasinghe" required>
                                 </div>
                             </div>
                             <div class="col-md-3 d-flex align-items-end">
@@ -224,14 +217,8 @@
 
             </div>
 
-            <!-- Global Filters Bar -->
-            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top flex-wrap gap-2">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" id="onlyActiveSwitch" onchange="applyClientFilters()">
-                    <label class="form-check-label fw-semibold small" for="onlyActiveSwitch">
-                        Only Active Booking Sessions (> 0 Patients)
-                    </label>
-                </div>
+            <!-- Global Action Bar -->
+            <div class="d-flex justify-content-end align-items-center mt-3 pt-3 border-top">
                 <button class="btn btn-sm btn-outline-secondary" id="exportBtn" onclick="exportToCSV()" style="display: none;">
                     <i class="fa-solid fa-file-csv me-1 text-success"></i>Download CSV Report
                 </button>
@@ -329,16 +316,10 @@
 
         function renderResults() {
             const container = document.getElementById('resultsContainer');
-            const onlyActive = document.getElementById('onlyActiveSwitch').checked;
             const exportBtn = document.getElementById('exportBtn');
             container.innerHTML = '';
 
-            let filtered = rawResultsData;
-            if (onlyActive) {
-                filtered = rawResultsData.filter(d => d.total_active > 0);
-            }
-
-            if (!filtered || filtered.length === 0) {
+            if (!rawResultsData || rawResultsData.length === 0) {
                 showAlert("⚠️ No matching doctor sessions found on Doc990 for this search.");
                 exportBtn.style.display = 'none';
                 return;
@@ -347,7 +328,7 @@
             hideAlert();
             exportBtn.style.display = 'inline-block';
 
-            filtered.forEach((doc, idx) => {
+            rawResultsData.forEach((doc, idx) => {
                 const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-other';
                 const isHighDemandDoc = doc.total_active >= 10;
 
@@ -359,7 +340,7 @@
                             <div>
                                 <div class="fw-bold text-dark"><i class="fa-regular fa-hospital me-2 text-primary"></i>${s.hospital}</div>
                                 <div class="small text-muted">
-                                    <i class="fa-regular fa-calendar me-1"></i>${s.date} &bull; 
+                                    <i class="fa-regular fa-calendar me-1"></i>${s.date} ${s.day ? `(${s.day})` : ''} &bull; 
                                     <i class="fa-regular fa-clock me-1"></i>${s.time}
                                 </div>
                             </div>
@@ -401,10 +382,6 @@
                 `;
                 container.innerHTML += cardHtml;
             });
-        }
-
-        function applyClientFilters() {
-            renderResults();
         }
 
         function showLoading(show) {
