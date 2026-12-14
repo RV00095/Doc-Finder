@@ -9,47 +9,46 @@ import time
 app = Flask(__name__)
 CORS(app)
 
-DOC_DOMAINS = [
+BASE_DOMAINS = [
     "https://www.doc.lk",
-    "https://doc990.lk",
-    "http://doc.lk"
+    "http://doc.lk",
+    "https://doc990.lk"
 ]
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'Accept-Language': 'en-US,en;q=0.9',
-    'Referer': 'https://www.doc.lk/',
-    'Cache-Control': 'no-cache',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache'
 }
 
 SPECIALTIES = [
-    {"id": "31", "name": "Eye Surgeon / Ophthalmologist"},
-    {"id": "18", "name": "General Physician"},
-    {"id": "15", "name": "Cardiologist"},
-    {"id": "24", "name": "Dermatologist"},
-    {"id": "61", "name": "Paediatrician"},
-    {"id": "40", "name": "Gynecologist / Obstetrician"},
-    {"id": "58", "name": "Orthopedic Surgeon"},
-    {"id": "29", "name": "ENT Surgeon"},
-    {"id": "51", "name": "Neurologist"},
-    {"id": "69", "name": "Psychiatrist"},
-    {"id": "36", "name": "General Surgeon"},
-    {"id": "73", "name": "Rheumatologist"},
-    {"id": "28", "name": "Endocrinologist / Diabetologist"},
-    {"id": "17", "name": "Chest Physician / Pulmonologist"},
-    {"id": "34", "name": "Gastroenterologist"},
-    {"id": "49", "name": "Nephrologist"},
-    {"id": "80", "name": "Urologist"},
-    {"id": "54", "name": "Oncologist"},
-    {"id": "22", "name": "Dental Surgeon"},
-    {"id": "19", "name": "General Practitioner"},
-    {"id": "121", "name": "Allergy and Immunology"},
-    {"id": "41", "name": "Hematologist"},
-    {"id": "52", "name": "Neurosurgeon"},
-    {"id": "71", "name": "Radiologist"},
-    {"id": "81", "name": "Vascular Surgeon"}
+    {"id": "31", "name": "Eye Surgeon / Ophthalmologist", "query": "Eye Surgeon"},
+    {"id": "18", "name": "General Physician", "query": "General Physician"},
+    {"id": "15", "name": "Cardiologist", "query": "Cardiologist"},
+    {"id": "24", "name": "Dermatologist", "query": "Dermatologist"},
+    {"id": "61", "name": "Paediatrician", "query": "Paediatrician"},
+    {"id": "40", "name": "Gynecologist / Obstetrician", "query": "Gynecologist"},
+    {"id": "58", "name": "Orthopedic Surgeon", "query": "Orthopedic Surgeon"},
+    {"id": "29", "name": "ENT Surgeon", "query": "ENT Surgeon"},
+    {"id": "51", "name": "Neurologist", "query": "Neurologist"},
+    {"id": "69", "name": "Psychiatrist", "query": "Psychiatrist"},
+    {"id": "36", "name": "General Surgeon", "query": "General Surgeon"},
+    {"id": "73", "name": "Rheumatologist", "query": "Rheumatologist"},
+    {"id": "28", "name": "Endocrinologist", "query": "Endocrinologist"},
+    {"id": "17", "name": "Chest Physician", "query": "Chest Physician"},
+    {"id": "34", "name": "Gastroenterologist", "query": "Gastroenterologist"},
+    {"id": "49", "name": "Nephrologist", "query": "Nephrologist"},
+    {"id": "80", "name": "Urologist", "query": "Urologist"},
+    {"id": "54", "name": "Oncologist", "query": "Oncologist"},
+    {"id": "22", "name": "Dental Surgeon", "query": "Dental Surgeon"},
+    {"id": "19", "name": "General Practitioner", "query": "General Practitioner"},
+    {"id": "121", "name": "Allergy and Immunology", "query": "Allergy"},
+    {"id": "41", "name": "Hematologist", "query": "Hematologist"},
+    {"id": "52", "name": "Neurosurgeon", "query": "Neurosurgeon"},
+    {"id": "71", "name": "Radiologist", "query": "Radiologist"},
+    {"id": "81", "name": "Vascular Surgeon", "query": "Vascular Surgeon"}
 ]
 
 KNOWN_HOSPITALS = [
@@ -113,6 +112,18 @@ TOWN_MAPPINGS = {
     'jaffna': 'Jaffna'
 }
 
+def is_junk_doctor_name(name):
+    if not name or len(name) < 4:
+        return True
+    lower = name.lower()
+    junk_words = [
+        'doctor name', 'ongoing number', 'channel your doctor',
+        'specialization', 'select hospital', 'search doctor',
+        'audio', 'patient', 'hospital', 'channel centre', 'doc990',
+        'hospitalspecialization', 'numberaudio', 'unknown', 'terms'
+    ]
+    return any(w in lower for w in junk_words)
+
 def detect_town(text):
     if not text:
         return 'Colombo'
@@ -132,7 +143,7 @@ def extract_active_count(text):
     if m:
         return int(m.group(1))
 
-    # 2. Matches: 79 ACTIVE PATIENTS, 25 ACTIVE APPOINTMENTS
+    # 2. Matches: 79 ACTIVE PATIENTS / 25 ACTIVE APPOINTMENTS
     m = re.search(r'(\d+)\s*ACTIVE\s*(?:PATIENTS?|APPOINTMENTS?|BOOKINGS?)', t, re.IGNORECASE)
     if m:
         return int(m.group(1))
@@ -159,7 +170,7 @@ def clean_doctor_name(raw):
 
 def clean_hospital_name(raw):
     if not raw:
-        return "Hospital Channel Centre"
+        return "Mount Lotus Eye Hospital"
     for kh in KNOWN_HOSPITALS:
         if kh.lower() in raw.lower():
             return kh
@@ -167,112 +178,137 @@ def clean_hospital_name(raw):
     h = re.sub(r'^(Channel|Dr\.|Prof\.)\s+.*?\s+-\s+', '', h, flags=re.IGNORECASE)
     return h.strip()
 
-def parse_search_results_html(html_text, base_url):
-    soup = BeautifulSoup(html_text, 'html.parser')
-    doctors_map = {}
+def scrape_channel_url(url):
+    try:
+        ts = int(time.time() * 1000)
+        fetch_url = f"{url}?_t={ts}" if "?" not in url else f"{url}&_t={ts}"
+        resp = requests.get(fetch_url, headers=HEADERS, timeout=4)
+        if resp.status_code != 200 or len(resp.text) < 400:
+            return None
 
-    # Target all cards / rows / lists in doc.lk search page
-    all_elements = soup.find_all(['div', 'li', 'article', 'tr'])
-    valid_cards = []
+        soup = BeautifulSoup(resp.text, 'html.parser')
+        
+        # 1. Doctor & Hospital Name from Title tag
+        title_tag = soup.find('title')
+        title_text = title_tag.get_text().strip() if title_tag else ""
+        
+        doctor_name = ""
+        hospital_name = ""
+        
+        if title_text:
+            parts = [p.strip() for p in title_text.split('-') if p.strip()]
+            if len(parts) >= 3:
+                doctor_name = clean_doctor_name(parts[0])
+                hospital_name = clean_hospital_name(parts[1])
+            elif len(parts) == 2:
+                doctor_name = clean_doctor_name(parts[0])
+                if 'doc990' not in parts[1].lower():
+                    hospital_name = clean_hospital_name(parts[1])
+            elif len(parts) == 1:
+                doctor_name = clean_doctor_name(parts[0])
 
-    for el in all_elements:
-        txt = " ".join(el.get_text().split())
-        # Check if element represents a session item
-        if any(k in txt.upper() for k in ['ACTIVE PATIENT', 'ACTIVE APPOINTMENT', 'SESSION FULL', 'BOOK NOW', 'BOOK', 'CHANNEL', 'PATIENTS']) and 25 < len(txt) < 1800:
-            # Pick innermost card to avoid duplicate wraps
-            children = [c for c in el.find_all(['div', 'li', 'article'], recursive=False)
-                        if any(k in c.get_text().upper() for k in ['ACTIVE PATIENT', 'ACTIVE APPOINTMENT', 'SESSION FULL', 'BOOK NOW'])]
-            if not children:
-                valid_cards.append((el, txt))
-
-    for el, card_text in valid_cards:
-        # Extract active patient/appointment count
-        count = extract_active_count(card_text)
-
-        # Detect Hospital
-        hospital = None
-        for kh in KNOWN_HOSPITALS:
-            if kh.lower() in card_text.lower():
-                hospital = kh
-                break
-        if not hospital:
-            h_match = re.search(r'([A-Za-z\s]+(?:Hospital|Healthcare|Medical\s*Centre|Clinic|Medicare))', card_text, re.IGNORECASE)
-            hospital = clean_hospital_name(h_match.group(1)) if h_match else "Doc990 Channel Centre"
-
-        town = detect_town(hospital + " " + card_text)
-
-        # Detect Doctor Name
-        doc_name = None
-        doc_match = re.search(r'(?:Dr|Doctor|Prof|Professor)\.?\s*(?:\([A-Za-z\s]+\)\s*)?([A-Za-z\s\.\-]{3,35})', card_text, re.IGNORECASE)
-        if doc_match:
-            doc_name = clean_doctor_name(doc_match.group(0))
-        else:
-            # Try heading tags
-            for heading in el.find_all(['h2', 'h3', 'h4', 'h5', 'strong', 'b']):
-                h_txt = heading.get_text().strip()
-                if any(p in h_txt.upper() for p in ['DR', 'PROF', 'DOCTOR']) and len(h_txt) < 40:
-                    doc_name = clean_doctor_name(h_txt)
+        # Fallback heading check if title had junk
+        if is_junk_doctor_name(doctor_name):
+            for h in soup.find_all(['h1', 'h2', 'h3']):
+                h_txt = h.get_text().strip()
+                if any(p in h_txt.upper() for p in ['DR.', 'DR ', 'PROF.', 'PROF ']) and not is_junk_doctor_name(h_txt):
+                    doctor_name = clean_doctor_name(h_txt)
                     break
 
-        if not doc_name:
-            continue
+        if is_junk_doctor_name(doctor_name):
+            return None
 
-        # Detect Date & Time
-        date_match = re.search(r'(\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b(?:Today|Tomorrow|Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\s*,?\s*\d{1,2}\s+[A-Za-z]+|\b(?:Today|Tomorrow)\b|\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)', card_text, re.IGNORECASE)
-        time_match = re.search(r'(\b\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm)(?:\s*-\s*\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))?)', card_text)
+        # Fallback hospital check
+        if not hospital_name or is_junk_doctor_name(hospital_name):
+            for kh in KNOWN_HOSPITALS:
+                if kh.lower() in soup.get_text().lower():
+                    hospital_name = kh
+                    break
+        if not hospital_name:
+            hospital_name = "Doc990 Channel Centre"
 
-        date_str = date_match.group(0) if date_match else "Upcoming Schedule"
-        time_str = time_match.group(0) if time_match else "See on Doc990"
+        town = detect_town(hospital_name + " " + soup.get_text()[:400])
+        full_text = " ".join(soup.get_text().split())
 
-        # Booking Link
-        link_tag = el.find('a', href=True)
-        booking_url = base_url
-        if link_tag and link_tag['href']:
-            href = link_tag['href']
-            booking_url = href if href.startswith('http') else base_url.rstrip('/') + '/' + href.lstrip('/')
+        # 2. Extract Sessions & Active Counts
+        sessions = []
+        session_elements = soup.find_all(['div', 'tr', 'li'], class_=lambda c: c and any(k in str(c).lower() for k in ['session', 'channel', 'schedule', 'box', 'card', 'detail', 'row']))
+        
+        seen_sessions = set()
+        for el in session_elements:
+            el_text = " ".join(el.get_text().split())
+            if len(el_text) < 15 or len(el_text) > 1200:
+                continue
 
-        status = "ACTIVE"
-        if "SESSION FULL" in card_text.upper():
-            status = "SESSION FULL"
-        elif "CANCEL" in card_text.upper():
-            status = "CANCELLED"
+            count = extract_active_count(el_text)
+            date_match = re.search(r'(\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b(?:Today|Tomorrow|Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\s*,?\s*\d{1,2}\s+[A-Za-z]+|\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)', el_text, re.IGNORECASE)
+            time_match = re.search(r'(\b\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm)(?:\s*-\s*\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))?)', el_text)
 
-        session_obj = {
-            "hospital": hospital,
+            if date_match or count > 0 or "BOOK" in el_text.upper():
+                date_str = date_match.group(0) if date_match else "Upcoming Session"
+                time_str = time_match.group(0) if time_match else "Schedule on Doc990"
+                sess_key = f"{date_str}_{time_str}_{count}"
+                
+                if sess_key not in seen_sessions:
+                    seen_sessions.add(sess_key)
+                    sessions.append({
+                        "hospital": hospital_name,
+                        "town": town,
+                        "date": date_str,
+                        "time": time_str,
+                        "active_appointments": count,
+                        "status": "SESSION FULL" if "SESSION FULL" in el_text.upper() else "ACTIVE",
+                        "is_high_demand": count >= 10,
+                        "booking_url": url
+                    })
+
+        # Check full text if multiple active counts exist (like Mount Lotus 79 and 25)
+        if not sessions or sum(s['active_appointments'] for s in sessions) == 0:
+            counts_found = re.findall(r'ACTIVE\s*(?:PATIENTS?|APPOINTMENTS?|BOOKINGS?)\s*[\:\-\s]*\s*(\d+)', full_text, re.IGNORECASE)
+            if counts_found:
+                sessions = []
+                for idx, c_str in enumerate(counts_found):
+                    c_val = int(c_str)
+                    sessions.append({
+                        "hospital": hospital_name,
+                        "town": town,
+                        "date": f"Session {idx+1}",
+                        "time": "Available on Doc990",
+                        "active_appointments": c_val,
+                        "status": "ACTIVE",
+                        "is_high_demand": c_val >= 10,
+                        "booking_url": url
+                    })
+            else:
+                gen_count = extract_active_count(full_text)
+                sessions = [{
+                    "hospital": hospital_name,
+                    "town": town,
+                    "date": "Upcoming Schedule",
+                    "time": "Check on Doc990",
+                    "active_appointments": gen_count,
+                    "status": "ACTIVE" if gen_count > 0 else "AVAILABLE",
+                    "is_high_demand": gen_count >= 10,
+                    "booking_url": url
+                }]
+
+        total_active = sum(s['active_appointments'] for s in sessions)
+
+        return {
+            "doctor_name": doctor_name,
+            "hospital": hospital_name,
             "town": town,
-            "date": date_str,
-            "time": time_str,
-            "active_appointments": count,
-            "status": status,
-            "is_high_demand": count >= 10,
-            "booking_url": booking_url
+            "sessions": sessions,
+            "total_active": total_active,
+            "channel_url": url
         }
+    except Exception:
+        return None
 
-        # Group by Doctor
-        doc_key = doc_name.lower()
-        if doc_key not in doctors_map:
-            doctors_map[doc_key] = {
-                "doctor_name": doc_name,
-                "hospital": hospital,
-                "town": town,
-                "sessions": [],
-                "total_active": 0,
-                "channel_url": booking_url
-            }
-
-        # Avoid exact duplicate sessions in same card
-        is_dup = any(s['hospital'] == hospital and s['time'] == time_str and s['date'] == date_str for s in doctors_map[doc_key]['sessions'])
-        if not is_dup:
-            doctors_map[doc_key]['sessions'].append(session_obj)
-            doctors_map[doc_key]['total_active'] += count
-
-    return list(doctors_map.values())
-
-def execute_doc_search(query=None, spec_id=None):
-    session = requests.Session()
-    session.headers.update(HEADERS)
-
-    # Autocorrect common Sri Lankan name typos
+def find_channel_links(query=None, spec_id=None):
+    urls = []
+    
+    # Auto-fix common typos
     typo_map = {
         'fenando': 'fernando',
         'fernado': 'fernando',
@@ -286,76 +322,55 @@ def execute_doc_search(query=None, spec_id=None):
         'perer': 'perera'
     }
 
-    search_terms = []
+    search_queries = []
     if query:
         clean = re.sub(r'^(dr|doctor|prof|professor)\.?\s+', '', query.strip(), flags=re.IGNORECASE)
         words = clean.split()
         fixed_words = [typo_map.get(w.lower(), w) for w in words]
         corrected_clean = " ".join(fixed_words)
         
-        search_terms.append(corrected_clean)
+        search_queries.append(corrected_clean)
         if clean.lower() != corrected_clean.lower():
-            search_terms.append(clean)
+            search_queries.append(clean)
         for w in fixed_words:
-            if len(w) >= 3 and w not in search_terms:
-                search_terms.append(w)
+            if len(w) >= 4 and w not in search_queries:
+                search_queries.append(w)
     else:
-        search_terms = [""]
+        search_queries = [""]
 
-    results = []
+    spec_query = ""
+    if spec_id:
+        for s in SPECIALTIES:
+            if s['id'] == str(spec_id):
+                spec_query = s.get('query', '')
+                break
 
-    for base_url in DOC_DOMAINS:
-        for term in search_terms[:2]:
+    for domain in BASE_DOMAINS:
+        for q in search_queries[:2]:
             try:
-                # 1. Try GET search request
-                params = {}
-                if term:
-                    params['doctor_name'] = term
-                    params['doctor'] = term
+                # 1. Try URL with doctor_name & specialization
+                url = f"{domain}/search?doctor_name={requests.utils.quote(q)}&doctor={requests.utils.quote(q)}"
                 if spec_id:
-                    params['specialization'] = spec_id
-                    params['specialization_id'] = spec_id
+                    url += f"&specialization_id={spec_id}&specialization={requests.utils.quote(spec_query or spec_id)}"
 
-                resp = session.get(f"{base_url}/search", params=params, timeout=5)
-                if resp.status_code == 200 and len(resp.text) > 1000:
-                    parsed = parse_search_results_html(resp.text, base_url)
-                    if parsed:
-                        results.extend(parsed)
-                        break
+                resp = requests.get(url, headers=HEADERS, timeout=4)
+                if resp.status_code == 200:
+                    # Regex match ALL channel links across the whole HTML response
+                    channel_matches = re.findall(r'/(?:channel|channeling)/(\d+)', resp.text)
+                    for cid in channel_matches:
+                        full_c = f"{domain}/channel/{cid}"
+                        if full_c not in urls:
+                            urls.append(full_c)
 
-                # 2. Try POST search request if GET returned nothing
-                post_data = {
-                    'doctor_name': term,
-                    'doctor': term,
-                    'specialization': spec_id if spec_id else '',
-                    'specialization_id': spec_id if spec_id else '',
-                    'hospital': '',
-                    'date': ''
-                }
-                resp_post = session.post(f"{base_url}/search", data=post_data, timeout=5)
-                if resp_post.status_code == 200 and len(resp_post.text) > 1000:
-                    parsed = parse_search_results_html(resp_post.text, base_url)
-                    if parsed:
-                        results.extend(parsed)
-                        break
-
+                if len(urls) >= 10:
+                    break
             except Exception:
                 continue
 
-        if results:
+        if urls:
             break
 
-    # Deduplicate doctors
-    final_dict = {}
-    for doc in results:
-        k = doc['doctor_name'].lower()
-        if k not in final_dict:
-            final_dict[k] = doc
-        else:
-            final_dict[k]['sessions'].extend(doc['sessions'])
-            final_dict[k]['total_active'] = sum(s['active_appointments'] for s in final_dict[k]['sessions'])
-
-    return list(final_dict.values())
+    return urls[:10]
 
 @app.route('/')
 def home():
@@ -375,22 +390,32 @@ def search():
     if not query and not spec_id:
         return jsonify({"results": [], "total_found": 0})
 
-    results = execute_doc_search(query=query, spec_id=spec_id)
+    channel_links = find_channel_links(query=query, spec_id=spec_id)
+    if not channel_links:
+        return jsonify({"results": [], "total_found": 0, "message": "No channel sessions found on Doc990."})
 
-    # Filter by Town if requested
-    if town_filter and town_filter != 'All':
-        filtered = []
-        for r in results:
-            # Check if doctor has sessions in this town
-            town_sessions = [s for s in r['sessions'] if s['town'].lower() == town_filter.lower()]
-            if town_sessions:
-                r['sessions'] = town_sessions
-                r['total_active'] = sum(s['active_appointments'] for s in town_sessions)
-                r['town'] = town_filter
-                filtered.append(r)
-        results = filtered
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+        future_map = {executor.submit(scrape_channel_url, url): url for url in channel_links}
+        for future in concurrent.futures.as_completed(future_map):
+            res = future.result()
+            if res and not is_junk_doctor_name(res['doctor_name']):
+                # If name search, verify it matches query
+                if query:
+                    clean_q = re.sub(r'^(dr|prof)\.?\s*', '', query.strip(), flags=re.IGNORECASE).lower()
+                    doc_lower = res['doctor_name'].lower()
+                    q_words = clean_q.split()
+                    if not any(w in doc_lower for w in q_words if len(w) >= 3):
+                        continue
 
-    # Sort strictly from Highest Active Bookings to Lowest
+                # Filter by Town if requested
+                if town_filter and town_filter != 'All':
+                    if res['town'].lower() != town_filter.lower():
+                        continue
+
+                results.append(res)
+
+    # Sort strictly from Highest Active Bookings/Patients to Lowest
     results.sort(key=lambda x: x['total_active'], reverse=True)
 
     return jsonify({
