@@ -27,7 +27,7 @@
 
     <div class="hero-banner">
         <h1 class="fw-bold mb-2"><i class="fas fa-stethoscope me-2"></i> Doc990 & eChannelling LIVE Doctor Tracker</h1>
-        <p class="fs-5 opacity-90 mb-0">Live Active Patients & Channel Sessions across all Hospitals in Sri Lanka</p>
+        <p class="fs-5 opacity-90 mb-0">Real-Time Hospital Sessions & Active Patients Scanner across Sri Lanka</p>
     </div>
 
     <div class="container pb-5">
@@ -110,13 +110,13 @@
         <div id="loaderBox" class="text-center py-5 d-none">
             <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
             <h5 class="fw-bold text-primary" id="loaderTitle">Connecting to Doc990 & eChannelling...</h5>
-            <p class="text-muted small">Extracting live hospitals, active patient tokens & session times...</p>
+            <p class="text-muted small">Live scanning hospital sessions, patient tokens & channel times via ScraperAPI...</p>
         </div>
 
         <!-- Doctor Selection List (Step 1 View) -->
         <div id="doctorListContainer"></div>
 
-        <!-- Doctor Full Hospital Details Modal / View (Step 2 View) -->
+        <!-- Doctor Full Hospital Details View (Step 2 View) -->
         <div id="doctorDetailsContainer" class="d-none"></div>
     </div>
 
@@ -167,16 +167,15 @@
                         <div class="alert alert-warning text-center p-4 rounded-4 shadow-sm">
                             <i class="fas fa-user-slash fa-2x mb-2 text-warning"></i>
                             <h5 class="fw-bold">No doctors found matching your criteria.</h5>
-                            <p class="mb-0 text-muted">Try typing a part of the name (e.g. "Aruna", "Bhathiya") or check all cities.</p>
+                            <p class="mb-0 text-muted">Try typing a part of the name (e.g. "Aruna", "Bhathiya") or select All Cities.</p>
                         </div>
                     `;
                     return;
                 }
 
-                // Render Doctor cards with their Specialty
                 let html = `<h5 class="fw-bold text-dark mb-3"><i class="fas fa-users me-2 text-primary"></i> ${doctors.length} Matching Doctor(s) Found:</h5>`;
                 
-                doctors.forEach((doc, idx) => {
+                doctors.forEach((doc) => {
                     html += `
                         <div class="doc-select-card p-3 shadow-sm">
                             <div class="d-flex flex-wrap justify-content-between align-items-center">
@@ -210,7 +209,6 @@
             }
         }
 
-        // Step 2: User clicks a Doctor -> Fetch all hospitals, sort from highest to lowest patients
         async function viewDoctorSessions(doc) {
             const loader = document.getElementById('loaderBox');
             const listContainer = document.getElementById('doctorListContainer');
@@ -311,7 +309,7 @@
                                     <span class="badge bg-success fs-5 px-3 py-2 fw-bold">
                                         <i class="fas fa-users me-1"></i> Grand Total: ${data.grand_total_active} Active Patients
                                     </span>
-                                    <div class="text-white-50 small mt-1">Hospitals ranked from Highest to Lowest Patients</div>
+                                    <div class="text-white-50 small mt-1">Ranked from Highest to Lowest Hospital Patients</div>
                                 </div>
                             </div>
                         </div>
