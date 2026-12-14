@@ -13,9 +13,7 @@
         :root {
             --primary: #0066fe;
             --primary-dark: #004ed0;
-            --dark-bg: #0b132b;
             --card-border: #e2e8f0;
-            --accent-flame: #ff4757;
         }
 
         body {
@@ -63,7 +61,6 @@
             border: 1px solid #e2e8f0;
             transition: all 0.25s ease;
             box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-            overflow: hidden;
             margin-bottom: 20px;
         }
 
@@ -127,17 +124,6 @@
         .rank-3 { background: #fed7aa; color: #9a3412; }
         .rank-other { background: #f1f5f9; color: #64748b; }
 
-        .form-control, .form-select {
-            border-radius: 10px;
-            padding: 10px 14px;
-            border: 1px solid #cbd5e1;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(0, 102, 254, 0.15);
-        }
-
         .btn-primary-custom {
             background-color: var(--primary);
             color: white;
@@ -145,7 +131,6 @@
             border-radius: 10px;
             padding: 10px 20px;
             border: none;
-            transition: all 0.2s ease;
         }
 
         .btn-primary-custom:hover {
@@ -186,7 +171,7 @@
                     <form id="nameSearchForm" onsubmit="handleNameSearch(event)">
                         <div class="row g-3 align-items-center">
                             <div class="col-md-9">
-                                <label class="form-label fw-bold small text-muted">Doctor Name (Typo-Tolerant Auto Fix)</label>
+                                <label class="form-label fw-bold small text-muted">Doctor Name (Typo Auto-Corrected)</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
                                     <input type="text" class="form-control" id="doctorNameInput" placeholder="e.g. Aruna Fernando, Bhathiya Ranasinghe..." required>
@@ -242,6 +227,7 @@
             <!-- Global Filters Bar -->
             <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top flex-wrap gap-2">
                 <div class="form-check form-switch">
+                    <!-- Default unchecked so all sessions and doctors show immediately -->
                     <input class="form-check-input" type="checkbox" id="onlyActiveSwitch" onchange="applyClientFilters()">
                     <label class="form-check-label fw-semibold small" for="onlyActiveSwitch">
                         Only Active Booking Sessions (> 0 Patients)
@@ -256,7 +242,7 @@
         <!-- Status / Loading Indicator -->
         <div id="loadingSpinner" class="text-center my-5" style="display: none;">
             <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-            <p class="mt-3 fw-bold text-muted">Scraping Live Doc990 Sessions & Active Patient Counts...</p>
+            <p class="mt-3 fw-bold text-muted">Scanning Live Doc990 Active Patients & Sessions...</p>
         </div>
 
         <!-- Alert Message -->
@@ -272,7 +258,6 @@
     <script>
         let rawResultsData = [];
 
-        // Load specialties on page load
         document.addEventListener("DOMContentLoaded", () => {
             fetchSpecialties();
         });
@@ -312,7 +297,7 @@
                 rawResultsData = data.results || [];
                 renderResults();
             } catch (err) {
-                showAlert("Failed to connect to Doc990 live server. Please try again.");
+                showAlert("Error connecting to Doc990. Please try again.");
             } finally {
                 showLoading(false);
             }
@@ -337,7 +322,7 @@
                 rawResultsData = data.results || [];
                 renderResults();
             } catch (err) {
-                showAlert("Failed to fetch leaderboard data.");
+                showAlert("Error fetching leaderboard. Please try again.");
             } finally {
                 showLoading(false);
             }
@@ -355,7 +340,11 @@
             }
 
             if (!filtered || filtered.length === 0) {
-                showAlert("⚠️ No active doctor sessions found right now for this search.");
+                if (rawResultsData.length > 0 && onlyActive) {
+                    showAlert("ℹ️ Doctors found on Doc990, but none currently have active bookings > 0. Uncheck the 'Only Active Booking Sessions' switch to see all schedules.");
+                } else {
+                    showAlert("⚠️ No matching doctor sessions found on Doc990 for this search.");
+                }
                 exportBtn.style.display = 'none';
                 return;
             }
